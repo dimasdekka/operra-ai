@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: operra-api
+Version: 0.1.0
+Summary: Governed business action layer for the Operra Care vertical slice
+Requires-Python: >=3.12
+Requires-Dist: fastapi<1,>=0.115
+Requires-Dist: pydantic<3,>=2.10
+Requires-Dist: uvicorn[standard]<1,>=0.34
+Provides-Extra: test
+Requires-Dist: httpx<1,>=0.28; extra == "test"
+Requires-Dist: pytest<10,>=8.3; extra == "test"

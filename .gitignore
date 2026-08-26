@@ -1,0 +1,13 @@
+node_modules/
+.next/
+dist/
+.pnpm-store/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.venv/
+.env
+apps/api/operra.db
+apps/api/*.db-shm
+apps/api/*.db-wal
+
