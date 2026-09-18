@@ -22,8 +22,8 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
     agent: "Operra Care",
     description: "Resolve customer questions with governed access to orders and refunds.",
     status: "active",
-    metricValue: "Validated",
-    metricLabel: "Care vertical slice is live",
+    metricValue: "Testing",
+    metricLabel: "Live AI verification still required",
     tools: [
       "verify_customer",
       "get_customer",
@@ -53,9 +53,9 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
     agent: "Operra Collect",
     description: "Discover payment blockers and turn collection calls into finance actions.",
     status: "next",
-    metricValue: "Next",
-    metricLabel: "workflow not implemented",
-    tools: ["get_invoice", "create_invoice_dispute", "schedule_followup"],
+    metricValue: "Preview",
+    metricLabel: "Operator-assisted invoice workspace",
+    tools: ["get_invoice", "create_invoice_dispute", "record_payment_promise"],
   },
   {
     id: "procurement",
@@ -76,9 +76,9 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
     shortName: "Sales",
     agent: "Operra Sales",
     description: "Capture discovery context and qualify leads for the human sales team.",
-    status: "planned",
-    metricValue: "Planned",
-    metricLabel: "workflow not implemented",
+    status: "next",
+    metricValue: "Preview",
+    metricLabel: "Human-reviewed discovery workspace",
     tools: ["get_lead", "record_discovery", "schedule_sales_call"],
   },
 ];
@@ -94,7 +94,7 @@ export function getDepartmentBySlug(slug: string): DepartmentDefinition | undefi
 }
 
 export const STATUS_LABELS: Record<DepartmentDefinition["status"], string> = {
-  active: "Live",
+  active: "Testing",
   next: "Next build",
   planned: "Planned",
 };

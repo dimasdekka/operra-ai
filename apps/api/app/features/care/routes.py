@@ -12,10 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.dependencies import get_container, require_department
 from app.container import Container
+from app.config import Settings
 from app.domain.models import Handoff
 from app.events.bus import ActivityEvent
 from app.services.auth import AuthUser
-from app.services.care_flow import CareFlowRequest, CareFlowResponse
+from app.features.care.flow import CareFlowRequest, CareFlowResponse
+from app.features.care.chat import respond_with_ai
+from app.integrations.assemblyai.chat import ChatUnavailable
 from app.tools.models import ToolCallRequest
 
 router = APIRouter(prefix="/v1/care", tags=["care"])
@@ -275,12 +278,8 @@ def audit_log(
     container: Container = Depends(get_container),
     user: AuthUser = Depends(require_department("customer_service")),
 ) -> list[AuditEntry]:
-    try:
-        session = container.sessions.get(session_id)
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    if session.tenant_id != user.company_id:
-        raise HTTPException(status_code=403, detail="This session belongs to another company")
+    if container.repository.get_conversation(user.company_id, session_id) is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
     records = container.repository.list_tool_executions(session_id)
     return [
         AuditEntry(
@@ -297,6 +296,14 @@ def audit_log(
         )
         for record in records
     ]
+
+
+@router.get("/sessions/{session_id}/messages")
+def conversation_messages(session_id: str, container: Container = Depends(get_container),
+                          user: AuthUser = Depends(require_department("customer_service"))) -> list[dict]:
+    if container.repository.get_conversation(user.company_id, session_id) is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return container.repository.list_messages(user.company_id, session_id)
 
 
 @router.get("/sessions/{session_id}/events")
@@ -448,6 +455,8 @@ async def dashboard_events(
             while True:
                 try:
                     event = await asyncio.wait_for(queue.get(), timeout=15)
+                    if event.agent_id != "care":
+                        continue
                     yield f"event: care.activity\ndata: {json.dumps(event.model_dump(mode='json'))}\n\n"
                 except TimeoutError:
                     yield ": keepalive\n\n"
@@ -507,10 +516,10 @@ def create_public_session(
     tenant = container.repository.get_tenant_by_slug(tenant_slug)
     if tenant is None:
         raise HTTPException(status_code=404, detail="Care workspace not found")
-    if request.voice_adapter == "assemblyai":
+    if request.voice_adapter == "assemblyai" and not Settings.from_env().assemblyai_api_key:
         raise HTTPException(
             status_code=503,
-            detail="AssemblyAI adapter is not enabled yet. Use browser-demo.",
+            detail="Configure ASSEMBLYAI_API_KEY on the server or use the chat demo.",
         )
     session = container.sessions.create(
         tenant_id=tenant.id,
@@ -620,7 +629,9 @@ def public_respond(
             detail="Please tell Operra Care your name and customer reference first",
         )
     try:
-        return container.care_flow.handle(session=session, request=request)
+        return respond_with_ai(container, session, request)
+    except ChatUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

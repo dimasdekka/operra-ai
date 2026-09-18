@@ -5,11 +5,13 @@ import Link from "next/link";
 
 import { DepartmentIcon } from "@/components/department-icon";
 import { useAuth } from "@/features/auth/auth-provider";
+import { CareWorkspace } from "@/features/care/care-workspace";
 import { DEPARTMENTS, STATUS_LABELS } from "@/lib/departments";
 
 export function CompanyOverview() {
   const { user } = useAuth();
   if (!user) return null;
+  if (user.departments.includes("customer_service")) return <CareWorkspace />;
 
   const visibleDepartments = DEPARTMENTS.filter((department) =>
     user.departments.includes(department.id),
@@ -35,8 +37,8 @@ export function CompanyOverview() {
           <span>accessible departments</span>
         </div>
         <div>
-          <strong>{canUseCare ? "6" : "0"}</strong>
-          <span>validated business tools</span>
+          <strong>{visibleDepartments.filter((department) => ["customer_service", "finance", "sales"].includes(department.id)).length}</strong>
+          <span>implemented workspaces</span>
         </div>
         <div className="overview-governed">
           <LockKey size={20} weight="duotone" aria-hidden="true" />
@@ -84,7 +86,7 @@ export function CompanyOverview() {
                 <div className="department-card-readiness">
                   <span>Product readiness</span>
                   <strong>{STATUS_LABELS[department.status]}</strong>
-                  <p>No business tools exposed in this MVP.</p>
+                  <p>{department.id === "finance" ? "Invoice review, payment promises, correction requests, and Finance escalation. AI calling is not connected." : department.id === "sales" ? "AI-assisted discovery drafts, human-reviewed qualification, and internal follow-up requests. Live calls are not connected." : "No business tools exposed in this MVP."}</p>
                 </div>
               )}
               <div className="department-card-action">

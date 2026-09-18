@@ -107,7 +107,11 @@ def test_public_care_rejects_unmatched_name_and_reference(client: TestClient) ->
     assert response.status_code == 404
 
 
-def test_public_refund_flow_resolves_and_logs_identification(client: TestClient) -> None:
+def test_public_refund_flow_resolves_and_logs_identification(client: TestClient, monkeypatch) -> None:
+    from app.integrations.assemblyai.chat import AssemblyAIChat
+    from tests.test_care_chat import call, answer
+    replies = iter([call("get_order"), call("get_refund_status"), answer("Your refund status is available.")])
+    monkeypatch.setattr(AssemblyAIChat, "complete", lambda *_: next(replies))
     session = _open_public_session(client)
     response = client.post(
         f"/v1/public/care/novatech/sessions/{session['session_id']}/respond",
@@ -118,17 +122,15 @@ def test_public_refund_flow_resolves_and_logs_identification(client: TestClient)
     payload = response.json()
     assert payload["outcome"] == "resolved"
     assert [item["name"] for item in payload["tool_results"]] == [
-        "get_customer",
         "get_order",
         "get_refund_status",
-        "create_ticket",
     ]
 
     login(client, "raka@novatech.demo")
     dashboard = client.get("/v1/care/dashboard")
     assert dashboard.status_code == 200
     assert dashboard.json()["ai_resolved"] == 1
-    assert dashboard.json()["audited_tool_executions"] == 5
+    assert dashboard.json()["audited_tool_executions"] == 4
 
     audit = client.get(f"/v1/care/sessions/{session['session_id']}/audit")
     assert audit.status_code == 200
@@ -140,7 +142,13 @@ def test_public_refund_flow_resolves_and_logs_identification(client: TestClient)
 
 def test_serious_voice_issue_enters_queue_and_real_agent_accepts(
     client: TestClient,
+    monkeypatch,
 ) -> None:
+    from app.integrations.assemblyai.chat import AssemblyAIChat
+    from tests.test_care_chat import call, answer
+    replies = iter([call("escalate_to_human", {"reason": "Account hacked", "priority": "urgent"}),
+                    answer("Your case is queued for human review.")])
+    monkeypatch.setattr(AssemblyAIChat, "complete", lambda *_: next(replies))
     session = _open_public_session(
         client,
         name="Rina Setiawan",

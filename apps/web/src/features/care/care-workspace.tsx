@@ -1,310 +1,105 @@
 "use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { cx } from "@/utils/cx";
+import { RiArrowRightUpLine, RiRefreshLine } from "@remixicon/react";
 
-import type { CareDashboard, CareHandoff } from "@operra/contracts";
-import {
-  ArrowRight,
-  Broadcast,
-  ChatCircleDots,
-  CheckCircle,
-  ClockCountdown,
-  Code,
-  Headset,
-  LinkSimple,
-  LockKey,
-  Microphone,
-  PhoneCall,
-  ShieldCheck,
-  UsersThree,
-  Waveform,
-} from "@phosphor-icons/react";
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-
+import type { CareDashboard, AuditEntry } from "@operra/contracts";
+import { getCareDashboard, acceptCareHandoff, resolveCareHandoff, subscribeToCareDashboard, getAuditLog, getConversationMessages, getVoiceStatus } from "@/lib/api-client";
 import { useAuth } from "@/features/auth/auth-provider";
-import {
-  acceptCareHandoff,
-  getCareDashboard,
-  resolveCareHandoff,
-  subscribeToCareDashboard,
-} from "@/lib/api-client";
 
-function formatRelative(timestamp: string): string {
-  const seconds = Math.max(0, Math.round((Date.now() - new Date(timestamp).getTime()) / 1000));
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  return `${Math.floor(minutes / 60)}h ago`;
-}
 
-function HandoffAction({
-  handoff,
-  busy,
-  onAccept,
-  onResolve,
-}: {
-  handoff: CareHandoff;
-  busy: boolean;
-  onAccept(): void;
-  onResolve(): void;
-}) {
-  if (handoff.status === "waiting") {
-    return (
-      <button type="button" disabled={busy} onClick={onAccept}>
-        <Headset size={15} weight="bold" aria-hidden="true" />
-        {busy ? "Connecting..." : "Accept conversation"}
-      </button>
-    );
-  }
-  if (handoff.status === "assigned") {
-    return (
-      <button className="handoff-resolve-button" type="button" disabled={busy} onClick={onResolve}>
-        <CheckCircle size={15} weight="bold" aria-hidden="true" />
-        {busy ? "Saving..." : "Mark resolved"}
-      </button>
-    );
-  }
-  return <span className="handoff-done"><CheckCircle size={14} weight="fill" />Resolved</span>;
-}
-
-export function CareWorkspace() {
+export function CareWorkspace({ preview = false }: { preview?: boolean } = {}) {
   const { user } = useAuth();
-  const [dashboard, setDashboard] = useState<CareDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [live, setLive] = useState(false);
+  const [data, setData] = useState<CareDashboard | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [messages, setMessages] = useState<{ speaker: string; text: string; created_at: string }[]>([]);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busyHandoff, setBusyHandoff] = useState<string | null>(null);
-
-  const loadDashboard = useCallback(async () => {
-    try {
-      const next = await getCareDashboard();
-      setDashboard(next);
-      setError(null);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load Care operations.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [live, setLive] = useState(false);
+  const [voice, setVoice] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"conversation" | "tools">("conversation");
+  const [filter, setFilter] = useState<"all" | "waiting">("all");
+  const refreshing = useRef(false);
+  const refresh = useCallback(async () => {
+    if (preview) return;
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try { setData(await getCareDashboard()); setError(null); }
+    catch (error) { setError(error instanceof Error ? error.message : "Could not load conversations"); }
+    finally { refreshing.current = false; }
+  }, [preview]);
   useEffect(() => {
-    void loadDashboard();
-    let refreshTimer: number | null = null;
-    const unsubscribe = subscribeToCareDashboard(
-      () => {
-        if (refreshTimer) window.clearTimeout(refreshTimer);
-        refreshTimer = window.setTimeout(() => void loadDashboard(), 180);
-      },
-      setLive,
-    );
-    // Next.js development rewrites can occasionally buffer the first SSE event.
-    // Keep a small polling fallback so the hackathon dashboard remains visibly live.
-    const fallbackPoll = window.setInterval(() => void loadDashboard(), 1_500);
-    return () => {
-      if (refreshTimer) window.clearTimeout(refreshTimer);
-      window.clearInterval(fallbackPoll);
-      unsubscribe();
-    };
-  }, [loadDashboard]);
-
-  async function accept(handoffId: string) {
-    setBusyHandoff(handoffId);
-    try {
-      await acceptCareHandoff(handoffId);
-      await loadDashboard();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not accept handoff.");
-    } finally {
-      setBusyHandoff(null);
-    }
+    if (preview) return;
+    void refresh(); void getVoiceStatus("novatech").then(status => setVoice(status.available)).catch(() => {});
+    const unsubscribe = subscribeToCareDashboard(() => void refresh(), setLive);
+    const interval = setInterval(() => void refresh(), 4000);
+    return () => { unsubscribe(); clearInterval(interval); };
+  }, [refresh, preview]);
+  useEffect(() => { if (!selected && data?.conversations.length) setSelected(data.conversations[0].id); }, [data, selected]);
+  const current = data?.conversations.find(item => item.id === selected);
+  const updated = current?.updated_at;
+  useEffect(() => {
+    if (preview || !selected) return;
+    let active = true;
+    setDetailLoading(true); setDetailError(null);
+    Promise.all([getAuditLog(selected), getConversationMessages(selected)]).then(([audit, messages]) => {
+      if (active) { setAudit(audit); setMessages(messages); }
+    }).catch(error => { if (active) setDetailError(error.message); }).finally(() => { if (active) setDetailLoading(false); });
+    return () => { active = false; };
+  }, [selected, updated, data?.audited_tool_executions, preview]);
+  async function act(id: string, action: "accept" | "resolve") {
+    if (preview || busy) return;
+    setBusy(true);
+    try { await (action === "accept" ? acceptCareHandoff(id) : resolveCareHandoff(id)); await refresh(); }
+    catch (error) { setError(error instanceof Error ? error.message : "Could not update handoff"); }
+    finally { setBusy(false); }
   }
-
-  async function resolve(handoffId: string) {
-    setBusyHandoff(handoffId);
-    try {
-      await resolveCareHandoff(handoffId);
-      await loadDashboard();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not resolve handoff.");
-    } finally {
-      setBusyHandoff(null);
-    }
-  }
-
-  if (!user) return null;
-  if (!user.departments.includes("customer_service")) {
-    return (
-      <main className="access-denied">
-        <LockKey size={28} weight="duotone" aria-hidden="true" />
-        <h1>This workspace is not assigned to your role.</h1>
-        <Link href="/workspace">Return to your workspace</Link>
-      </main>
-    );
-  }
-
-  return (
-    <main className="care-operations">
-      <section className="care-operations-heading">
-        <div>
-          <span>Customer Service workspace</span>
-          <h1>Operra Care</h1>
-          <p>
-            One customer-facing agent across standalone, embedded, chat, and voice channels.
-            Serious issues arrive here with matched customer context and a full transcript.
-          </p>
+  if (!preview && !user?.departments.includes("customer_service")) return <p>Customer Service access is not assigned to this account.</p>;
+  const conversations = data?.conversations.filter(item => filter === "all" || data.handoffs.some(h => h.conversation_id === item.id && h.status === "waiting")) ?? [];
+  const handoff = data?.handoffs.find(item => item.conversation_id === selected);
+  const statusLabel = (status: string) => ({ resolved: "Resolved", escalated: "Needs a person", active: "In progress", open: "In progress" }[status] ?? status);
+  const toolLabel = (name: string) => ({ verify_customer: "Customer verification", get_order: "Order lookup", get_refund_status: "Refund status", create_ticket: "Support case", escalate_to_human: "Human review", get_customer: "Customer details" }[name] ?? "Support action");
+  return <main className="flex flex-col gap-6 text-text-primary">
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-col gap-2"><p className="text-caption-1-semibold text-text-tertiary">{preview ? "Demo workspace" : user?.company_name} / Customer service</p><h1 className="text-title-1-medium">Care inbox</h1><p className="text-body-regular text-text-secondary">See what happened. Step in when a customer needs you.</p></div>
+      {!preview && <ButtonLink variant="secondary" href="/care/novatech" target="_blank" rel="noopener noreferrer" trailingIcon={RiArrowRightUpLine}>Open customer portal</ButtonLink>}
+    </header>
+    <div className="flex flex-wrap items-center gap-3 text-body-regular text-text-secondary">
+      <span role="status">{preview ? "Read-only preview · No company data loaded" : live ? "Live updates on" : data ? "Checking for updates" : "Connecting…"}</span><span aria-hidden="true">·</span><span>{data?.waiting_handoffs ?? 0} waiting for help</span><span aria-hidden="true">·</span><span>{data?.ai_resolved ?? 0} resolved</span>
+      {!preview && <Button variant="ghost" className="ml-auto" leadingIcon={RiRefreshLine} onClick={() => void refresh()}>Refresh</Button>}
+    </div>
+    {error && <p role="alert" className="rounded-xl border border-border-error-default p-4 text-body-regular text-text-error-primary">{error}</p>}
+    <section className="grid min-h-96 overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default lg:grid-cols-[18rem_minmax(0,1fr)]" aria-label="Customer conversation inbox">
+      <aside className="min-w-0 border-b border-separator-border lg:border-b-0 lg:border-r">
+        <div className="flex gap-2 border-b border-separator-border p-4">
+          <Button variant={filter === "all" ? "secondary" : "ghost"} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All ({data?.conversations_total ?? 0})</Button>
+          <Button variant={filter === "waiting" ? "secondary" : "ghost"} aria-pressed={filter === "waiting"} onClick={() => setFilter("waiting")}>Needs you</Button>
         </div>
-        <div className="care-heading-actions">
-          <Link className="secondary-button" href="/care/novatech" target="_blank">
-            <LinkSimple size={17} weight="bold" aria-hidden="true" />
-            Open customer portal
-          </Link>
-          <Link className="primary-button" href="/workspace/departments/customer-service/session">
-            <Microphone size={17} weight="bold" aria-hidden="true" />
-            Operator demo
-            <ArrowRight size={16} weight="bold" aria-hidden="true" />
-          </Link>
+        <div className="max-h-64 overflow-y-auto lg:max-h-[36rem]">
+          {!conversations.length && <div className="flex flex-col gap-2 p-6"><h2 className="text-headline-medium">{filter === "waiting" ? "You're all caught up" : "No conversations yet"}</h2><p className="text-body-regular text-text-secondary">{filter === "waiting" ? "New requests for a person will appear here." : "Conversations from your customer portal will appear here."}</p></div>}
+          {conversations.map(item => <Button variant="ghost" className={cx("h-auto w-full justify-start whitespace-normal rounded-none border-b border-separator-border p-4 text-left [&>span]:w-full [&>span]:min-w-0 [&>span]:justify-start", selected === item.id && "bg-background-secondary-default")} aria-pressed={selected === item.id} key={item.id} onClick={() => { if (selected !== item.id) { setSelected(item.id); setAudit([]); setMessages([]); } }}>
+            <span className="flex min-w-0 flex-col gap-2"><span className="text-headline-medium">{item.customer_name}</span><span className="line-clamp-2 text-body-regular text-text-secondary">{item.summary || "Conversation in progress"}</span><span className="text-caption-1-semibold text-text-tertiary">{item.channel === "voice" ? "Voice call" : "Chat"} · {statusLabel(item.status)}</span></span>
+          </Button>)}
         </div>
-      </section>
-
-      {error && <div className="care-dashboard-error" role="alert">{error}</div>}
-
-      <section className="care-operation-kpis" aria-label="Customer Service status">
-        <div>
-          <strong>{loading ? "…" : dashboard?.conversations_total ?? 0}</strong>
-          <span>customer conversations</span>
-        </div>
-        <div>
-          <strong>{loading ? "…" : dashboard?.ai_resolved ?? 0}</strong>
-          <span>resolved by Care</span>
-        </div>
-        <div className={(dashboard?.waiting_handoffs ?? 0) > 0 ? "care-kpi-alert" : ""}>
-          <strong>{loading ? "…" : dashboard?.waiting_handoffs ?? 0}</strong>
-          <span>waiting for a real agent</span>
-        </div>
-        <div>
-          <strong>{loading ? "…" : dashboard?.audited_tool_executions ?? 0}</strong>
-          <span>audited tool executions</span>
-        </div>
-      </section>
-
-      <div className="care-operations-grid">
-        <section className="handoff-queue" aria-labelledby="handoff-title">
-          <div className="care-panel-heading">
-            <div>
-              <span>Human handoff queue</span>
-              <h2 id="handoff-title">Real agents take over serious issues.</h2>
-            </div>
-            <div className={live || dashboard ? "care-live-indicator" : "care-wait-indicator"}>
-              <Broadcast size={15} weight="bold" aria-hidden="true" />
-              {live || dashboard ? "Live" : "Connecting"}
-            </div>
+      </aside>
+      <div className="min-w-0">
+        {!current ? <div className="flex min-h-96 flex-col items-center justify-center gap-3 p-8 text-center"><h2 className="text-title-3-semibold">Choose a conversation</h2><p className="max-w-sm text-body-regular text-text-secondary">Read the conversation, see what Care checked, and take over a support case.</p></div> : <>
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-separator-border p-6"><div className="flex flex-col gap-2"><h2 className="text-title-3-semibold">{current.customer_name}</h2><p className="text-body-regular text-text-secondary">{current.channel === "voice" ? "Voice call" : "Chat conversation"}</p></div><span className="rounded-full bg-background-secondary-default px-3 py-2 text-caption-1-semibold">{statusLabel(current.status)}</span></header>
+          {handoff && <section className="flex flex-wrap items-center gap-4 border-b border-separator-border bg-background-secondary-default p-6" aria-label="Human support request"><div className="flex min-w-0 flex-1 flex-col gap-2"><h3 className="text-headline-medium">{handoff.status === "waiting" ? "This customer needs your help" : handoff.status === "assigned" ? "Assigned to " + handoff.assigned_user_name : "Support case resolved"}</h3><p className="text-body-regular text-text-secondary">{handoff.reason}</p></div>{handoff.status !== "resolved" && <Button disabled={busy} onClick={() => void act(handoff.id, handoff.status === "waiting" ? "accept" : "resolve")}>{busy ? "Saving…" : handoff.status === "waiting" ? "Accept case" : "Mark resolved"}</Button>}</section>}
+          <div className="flex gap-2 border-b border-separator-border px-6 py-3" aria-label="Conversation views">
+            <Button variant={tab === "conversation" ? "secondary" : "ghost"} aria-pressed={tab === "conversation"} onClick={() => setTab("conversation")}>Conversation</Button>
+            <Button variant={tab === "tools" ? "secondary" : "ghost"} aria-pressed={tab === "tools"} onClick={() => setTab("tools")}>What Care checked</Button>
           </div>
-
-          {!dashboard?.handoffs.length ? (
-            <div className="empty-handoff-queue">
-              <Headset size={28} weight="duotone" aria-hidden="true" />
-              <h3>No customer is waiting.</h3>
-              <p>Use the Serious issue prompt in the public Care portal to test a handoff.</p>
-              <Link href="/care/novatech" target="_blank">Open public Care <ArrowRight size={14} weight="bold" /></Link>
-            </div>
-          ) : (
-            <div className="handoff-list">
-              {dashboard.handoffs.map((handoff) => (
-                <article className={`handoff-card handoff-${handoff.status}`} key={handoff.id}>
-                  <div className="handoff-card-top">
-                    <span className={`handoff-priority priority-${handoff.priority}`}>{handoff.priority}</span>
-                    <span>{formatRelative(handoff.created_at)}</span>
-                  </div>
-                  <div className="handoff-customer-row">
-                    <span className="handoff-avatar">{handoff.customer_name.split(" ").map((part) => part[0]).slice(0, 2).join("")}</span>
-                    <div>
-                      <strong>{handoff.customer_name}</strong>
-                      <span>{handoff.customer_id} · {handoff.channel}</span>
-                    </div>
-                  </div>
-                  <p>{handoff.reason}</p>
-                  {handoff.assigned_user_name && <small>Assigned to {handoff.assigned_user_name}</small>}
-                  <HandoffAction
-                    handoff={handoff}
-                    busy={busyHandoff === handoff.id}
-                    onAccept={() => void accept(handoff.id)}
-                    onResolve={() => void resolve(handoff.id)}
-                  />
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <aside className="care-channel-panel">
-          <div className="care-panel-heading">
-            <div>
-              <span>Deployment surfaces</span>
-              <h2>Meet customers where they already are.</h2>
-            </div>
+          <div className="flex h-[28rem] flex-col gap-6 overflow-y-auto overscroll-contain p-6 md:p-8" aria-label={tab === "conversation" ? "Conversation transcript" : "Support actions"}>
+            {detailLoading && !messages.length ? <p role="status" className="text-body-regular text-text-secondary">Loading conversation…</p> : detailError ? <p role="alert" className="text-body-regular text-text-error-primary">{detailError}</p> : tab === "conversation" ? messages.length ? messages.map((message, i) => <article className={cx("flex max-w-full shrink-0 flex-col gap-2 rounded-2xl p-4 md:max-w-[90%]", message.speaker === "customer" ? "self-end bg-background-secondary-default" : "self-start rounded-tl-md border border-border-button-default bg-background-secondary-default")} key={i}><div className="flex flex-wrap items-center gap-3 text-caption-1-semibold text-text-tertiary"><span>{message.speaker === "customer" ? current.customer_name : "Operra Care"}</span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></div><p className="whitespace-pre-wrap break-words text-body-regular text-text-primary">{message.text}</p></article>) : <p className="text-body-regular text-text-secondary">Care is still collecting the customer's details.</p> : audit.map(item => <article key={item.call_id} className="flex flex-col gap-3 border-b border-separator-border pb-4"><div className="flex items-center justify-between gap-3"><h3 className="text-headline-medium">{toolLabel(item.tool_name)}</h3><span className="text-caption-1-semibold text-text-secondary">{item.status === "succeeded" ? "Completed" : "Needs attention"}</span></div><details className="text-body-regular text-text-secondary"><summary className="cursor-pointer">Technical details</summary><pre className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-background-secondary-default p-4 text-caption-1-regular">{JSON.stringify({ tool: item.tool_name, result: item.result, error: item.error }, null, 2)}</pre></details></article>)}
           </div>
-          <div className="care-channel-list">
-            <div>
-              <ChatCircleDots size={18} weight="duotone" aria-hidden="true" />
-              <span><strong>Standalone Care</strong><small>/care/novatech</small></span>
-              <i>Ready</i>
-            </div>
-            <div>
-              <Code size={18} weight="duotone" aria-hidden="true" />
-              <span><strong>Embedded Care</strong><small>/embed/care/novatech</small></span>
-              <i>Ready</i>
-            </div>
-            <div>
-              <Waveform size={18} weight="duotone" aria-hidden="true" />
-              <span><strong>Browser voice</strong><small>Voice adapter fallback</small></span>
-              <i>Active</i>
-            </div>
-            <div className="care-channel-pending">
-              <PhoneCall size={18} weight="duotone" aria-hidden="true" />
-              <span><strong>Phone number</strong><small>Provider adapter boundary</small></span>
-              <i>Pending API</i>
-            </div>
-          </div>
-          <div className="embed-code-block">
-            <span>Embed inside a client application</span>
-            <code>{'<iframe src="/embed/care/novatech" title="NovaTech Care" />'}</code>
-          </div>
-        </aside>
+        </>}
       </div>
-
-      <section className="care-conversation-table" aria-labelledby="conversation-list-title">
-        <div className="care-panel-heading">
-          <div>
-            <span>Tenant-owned customer data</span>
-            <h2 id="conversation-list-title">Recent conversations</h2>
-          </div>
-          <div className="customer-count-chip"><UsersThree size={15} weight="duotone" />{dashboard?.customers_total ?? 0} seeded customers</div>
-        </div>
-
-        {!dashboard?.conversations.length ? (
-          <div className="empty-conversation-table">
-            <ShieldCheck size={25} weight="duotone" aria-hidden="true" />
-            <p>End-customer conversations will appear here under NovaTech only.</p>
-          </div>
-        ) : (
-          <div className="conversation-rows">
-            {dashboard.conversations.map((conversation) => (
-              <article key={conversation.id}>
-                <div className="conversation-customer-cell">
-                  <strong>{conversation.customer_name}</strong>
-                  <span>{conversation.customer_id}</span>
-                </div>
-                <span className="conversation-channel-cell">
-                  {conversation.channel === "voice" ? <Microphone size={15} weight="duotone" /> : <ChatCircleDots size={15} weight="duotone" />}
-                  {conversation.channel}
-                </span>
-                <p>{conversation.summary}</p>
-                <span className={`conversation-state state-${conversation.status}`}>{conversation.status}</span>
-                <time>{formatRelative(conversation.updated_at)}</time>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    </main>
-  );
+    </section>
+    <p className="text-caption-1-regular text-text-tertiary">{preview ? "Same Care inbox component as the signed-in workspace. This public preview cannot read or update tenant records." : `Sandbox data · ${voice ? "Voice configured" : "Voice setup required"} · Accepting a case assigns it to your team; it does not transfer a phone call.`}</p>
+  </main>;
 }

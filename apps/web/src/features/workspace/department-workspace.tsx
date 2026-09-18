@@ -10,11 +10,16 @@ import {
   Wrench,
 } from "@phosphor-icons/react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 
 import { DepartmentIcon } from "@/components/department-icon";
 import { CareWorkspace } from "@/features/care/care-workspace";
 import { useAuth } from "@/features/auth/auth-provider";
 import { getDepartmentBySlug, STATUS_LABELS } from "@/lib/departments";
+
+const workspaceLoading = () => <p role="status" className="p-6 text-body-regular text-text-secondary">Loading your department…</p>;
+const CollectWorkspace = dynamic(() => import("@/features/collect/collect-workspace").then(module => module.CollectWorkspace), { loading: workspaceLoading });
+const SalesWorkspace = dynamic(() => import("@/features/sales/sales-workspace").then(module => module.SalesWorkspace), { loading: workspaceLoading });
 
 export function DepartmentWorkspace({ slug }: { slug: string }) {
   const { user } = useAuth();
@@ -45,100 +50,32 @@ export function DepartmentWorkspace({ slug }: { slug: string }) {
     );
   }
 
-  const active = department.status === "active";
+  if (slug === "finance") return <CollectWorkspace />;
+  if (slug === "sales") return <SalesWorkspace />;
 
   return (
-    <main className="department-page">
-      <section className="department-heading">
-        <div className="department-heading-icon">
-          <DepartmentIcon id={department.id} size={30} />
+    <main className="mx-auto max-w-4xl space-y-8">
+      <header className="flex items-start gap-4 border-b border-[var(--line)] pb-8">
+        <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+          <DepartmentIcon id={department.id} size={24} />
         </div>
-        <div>
-          <span>{department.name} workspace</span>
-          <h1>{department.agent}</h1>
-          <p>{department.description}</p>
+        <div className="space-y-2">
+          <p className="text-xs text-[var(--muted)]">{department.name}</p>
+          <h1 className="text-3xl tracking-tight md:text-4xl">{department.agent}</h1>
+          <p className="max-w-xl text-sm leading-relaxed text-[var(--muted)]">{department.description}</p>
         </div>
-        <div className={`department-page-status status-${department.status}`}>
-          {active ? <CheckCircle size={15} weight="fill" /> : <Clock size={15} weight="bold" />}
-          {STATUS_LABELS[department.status]}
-        </div>
+        <span className="ml-auto rounded-full border border-[var(--line)] px-3 py-1 text-xs text-[var(--muted)]">Planned</span>
+      </header>
+      <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 md:p-8">
+        <Clock size={28} aria-hidden="true" />
+        <h2 className="mt-5 text-xl">This workspace is on the roadmap.</h2>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--muted)]">We're completing customer support with Operra Care first. {department.agent} does not run conversations or business actions yet.</p>
+        <Link href="/workspace" className="mt-6 inline-flex items-center gap-2 rounded-xl border border-[var(--line-strong)] px-4 py-3 text-sm">Back to overview <ArrowRight size={16} /></Link>
       </section>
-
-      <section className="department-kpi-row" aria-label="Department product readiness">
-        <div>
-          <span>Product readiness</span>
-          <strong>{department.metricValue}</strong>
-          <p>{department.metricLabel}</p>
-        </div>
-        <div>
-          <span>Workspace owner</span>
-          <strong>{user.name}</strong>
-          <p>{user.role_label}</p>
-        </div>
-        <div className="permission-summary">
-          <ShieldCheck size={23} weight="duotone" aria-hidden="true" />
-          <strong>Department access granted</strong>
-          <p>Backend permission checks remain active.</p>
-        </div>
-      </section>
-
-      <div className="department-content-grid">
-        <section className="department-action-panel">
-          <div>
-            <h2>{active ? "Available voice workflow" : "Agent workflow status"}</h2>
-            <p>
-              {active
-                ? "Start the tested refund status session using Operra Care."
-                : `${department.agent} is visible for role and workspace validation, but its tools are not implemented yet.`}
-            </p>
-          </div>
-
-          {active ? (
-            <Link className="primary-button department-primary-action" href="/workspace/departments/customer-service/session">
-              <Microphone size={18} weight="bold" aria-hidden="true" />
-              Start Care session
-              <ArrowRight size={17} weight="bold" aria-hidden="true" />
-            </Link>
-          ) : (
-            <button className="secondary-button department-primary-action" type="button" disabled>
-              <Clock size={18} weight="bold" aria-hidden="true" />
-              Not connected in this MVP
-            </button>
-          )}
-
-          <div className="workflow-boundary">
-            <span>Workspace</span>
-            <ArrowRight size={14} aria-hidden="true" />
-            <span>Voice session</span>
-            <ArrowRight size={14} aria-hidden="true" />
-            <span>Business tools</span>
-          </div>
-        </section>
-
-        <aside className="department-tools-panel">
-          <div className="tools-heading">
-            <Wrench size={19} weight="duotone" aria-hidden="true" />
-            <h2>{active ? "Allowed tools" : "Planned tools"}</h2>
-          </div>
-          <div className="department-tool-list">
-            {department.tools.map((tool) => (
-              <div key={tool}>
-                {active ? (
-                  <CheckCircle size={16} weight="fill" aria-hidden="true" />
-                ) : (
-                  <Clock size={16} weight="bold" aria-hidden="true" />
-                )}
-                <code>{tool}()</code>
-              </div>
-            ))}
-          </div>
-          <p>
-            {active
-              ? "Every execution is validated, permission-checked, and audited."
-              : "No business action is exposed until this agent becomes an approved vertical slice."}
-          </p>
-        </aside>
-      </div>
+      <dl className="grid gap-6 text-sm sm:grid-cols-2">
+        <div><dt className="text-xs text-[var(--muted)]">Workspace owner</dt><dd className="mt-2">{user.name}</dd></div>
+        <div><dt className="text-xs text-[var(--muted)]">Your role</dt><dd className="mt-2">{user.role_label}</dd></div>
+      </dl>
     </main>
   );
 }

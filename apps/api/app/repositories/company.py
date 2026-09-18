@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Iterator, Protocol
+from app.storage.sqlite import SQLiteStore
 
 from app.domain.models import (
     Conversation,
@@ -106,21 +108,7 @@ class CompanyRepository(Protocol):
     def list_tool_executions(self, session_id: str) -> list[ToolExecutionRecord]: ...
 
 
-class SQLiteCompanyRepository:
-    def __init__(self, database_path: Path | str):
-        self.database_path = str(database_path)
-
-    @contextmanager
-    def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = sqlite3.connect(self.database_path)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        try:
-            yield connection
-            connection.commit()
-        finally:
-            connection.close()
-
+class SQLiteCompanyRepository(SQLiteStore):
     @staticmethod
     def _ensure_column(
         connection: sqlite3.Connection,
@@ -136,6 +124,14 @@ class SQLiteCompanyRepository:
 
     def initialize(self) -> None:
         with self._connection() as connection:
+            connection.execute("""CREATE TABLE IF NOT EXISTS care_context_versions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tenant_id TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                published INTEGER NOT NULL,
+                actor_id TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )""")
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS tenants (
@@ -339,6 +335,12 @@ class SQLiteCompanyRepository:
     ) -> Customer | None:
         normalized_name = " ".join(name.strip().lower().split())
         normalized = reference.strip().lower()
+        # Normalize formatting only, never fuzzy-match names, email, or digits.
+        order_match = re.fullmatch(r"o\s*r\s*d[\s\-–—]*(\d(?:\s*\d)*)", normalized)
+        order_reference = (
+            "ord-" + re.sub(r"\s+", "", order_match.group(1))
+            if order_match else normalized
+        )
         with self._connection() as connection:
             row = connection.execute(
                 """
@@ -364,10 +366,33 @@ class SQLiteCompanyRepository:
                     normalized,
                     normalized,
                     normalized,
-                    normalized,
+                    order_reference,
                 ),
             ).fetchone()
         return self._customer_from_row(row) if row else None
+
+    def save_care_context(self, tenant_id: str, payload: dict, published: bool, actor_id: str, merge: bool = False) -> int:
+        with self._connection() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            if merge:
+                row = connection.execute(
+                    "SELECT payload FROM care_context_versions WHERE tenant_id=? ORDER BY id DESC LIMIT 1",
+                    (tenant_id,),
+                ).fetchone()
+                payload = {**(json.loads(row["payload"]) if row else {}), **payload}
+            cursor = connection.execute(
+                "INSERT INTO care_context_versions (tenant_id,payload,published,actor_id,created_at) VALUES (?,?,?,?,?)",
+                (tenant_id, json.dumps(payload), int(published), actor_id, datetime.now(timezone.utc).isoformat()),
+            )
+            return cursor.lastrowid
+
+    def get_care_context(self, tenant_id: str, published_only: bool = False) -> dict | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                "SELECT * FROM care_context_versions WHERE tenant_id=? AND (?=0 OR published=1) ORDER BY id DESC LIMIT 1",
+                (tenant_id, int(published_only)),
+            ).fetchone()
+        return {**dict(row), "payload": json.loads(row["payload"])} if row else None
 
     def get_customer(self, tenant_id: str, customer_id: str) -> Customer | None:
         with self._connection() as connection:
@@ -435,6 +460,14 @@ class SQLiteCompanyRepository:
                 (tenant_id, conversation_id),
             ).fetchone()
         return self._conversation_from_row(row) if row else None
+
+    def list_messages(self, tenant_id: str, conversation_id: str) -> list[dict]:
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT speaker, text, created_at FROM messages WHERE tenant_id = ? AND conversation_id = ? ORDER BY id",
+                (tenant_id, conversation_id),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def add_message(self, conversation_id: str, tenant_id: str, speaker: str, text: str) -> None:
         now = utc_now().isoformat()

@@ -6,11 +6,14 @@ import "./globals.css";
 import { AuthProvider } from "@/features/auth/auth-provider";
 
 export const metadata: Metadata = {
-  title: "Operra | One AI workforce. Every department.",
-  description: "Role-based voice agents that turn business conversations into governed company actions.",
+  title: "Operra | Five specialist agents. One company workspace.",
+  description:
+    "Meet Care, Recruit, Collect, Sales, and Procure: Operra's department-focused AI platform. Explore available demos and workspaces, with upcoming agents clearly marked.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>

@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from app.repositories.company import SQLiteCompanyRepository
-from app.tools.care import (
+from app.features.care.tools import (
     CustomerNotFoundError,
     OrderNotFoundError,
     create_ticket,
@@ -114,6 +114,27 @@ def test_verify_customer_accepts_seeded_order_number_as_simple_reference(
     )
 
     assert verified.customer_id == "CUS-1047"
+
+
+@pytest.mark.parametrize("reference", ["ORD 4821", "ord4821", "O R D 4 8 2 1", "ORD–4821"])
+def test_customer_matching_accepts_order_formatting(repository, reference):
+    result = verify_customer(repository, VerifyCustomerInput(
+        tenant_id="nova-tech", name="Maya Pranoto", reference=reference,
+    ))
+    assert result.customer_id == "CUS-1047"
+
+
+@pytest.mark.parametrize("name,reference,tenant", [
+    ("Maya Pranoto", "ORD 4822", "nova-tech"),
+    ("Maya", "ORD 4821", "nova-tech"),
+    ("Maya Pranoto", "ORD 4821", "other-company"),
+    ("Maya Pranoto", "anything 4821", "nova-tech"),
+])
+def test_customer_matching_does_not_guess_identity(repository, name, reference, tenant):
+    with pytest.raises(CustomerNotFoundError):
+        verify_customer(repository, VerifyCustomerInput(
+            tenant_id=tenant, name=name, reference=reference,
+        ))
 
 
 def test_ticket_and_handoff_create_structured_customer_service_actions(

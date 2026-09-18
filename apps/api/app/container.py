@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from app.events.bus import EventBus
 from app.repositories.company import SQLiteCompanyRepository
-from app.services.care_flow import CareFlowService
+from app.features.care.flow import CareFlowService
 from app.services.auth import AuthService
 from app.services.sessions import SessionStore
 from app.tools.executor import ToolExecutor

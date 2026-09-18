@@ -14,29 +14,56 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...init,
       credentials: "include",
+      cache: "no-store",
+      signal: init?.signal ?? AbortSignal.timeout(12000),
       headers: {
         "Content-Type": "application/json",
         ...init?.headers,
       },
     });
   } catch {
-    throw new Error(
-      "Operra API is not reachable. Make sure the API is running on port 8000.",
+    throw new ApiError(
+      "We couldn't connect to Operra. Please try again in a moment.", 0,
     );
   }
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as {
       detail?: string;
     } | null;
-    throw new Error(payload?.detail ?? `Request failed with ${response.status}`);
+    throw new ApiError(response.status >= 500 ? "Operra is temporarily unavailable. Please try again." : typeof payload?.detail === "string" ? payload.detail : "The request could not be completed.", response.status);
   }
   return response.json() as Promise<T>;
+}
+
+export interface CareContextDraft {
+  company_description: string;
+  tone: string;
+  support_hours: string;
+  knowledge: string;
+}
+export interface CareContextVersion { id: number; payload: CareContextDraft; created_at: string; }
+export function getCareContext() {
+  return request<{ draft: CareContextVersion | null; published: CareContextVersion | null }>("/v1/care/context");
+}
+export function saveCareContext(body: CareContextDraft, publish: boolean) {
+  return request<{ revision: number }>(`/v1/care/context/${publish ? "publish" : "draft"}`, { method: "POST", body: JSON.stringify(body) });
+}
+
+export function saveCareSection(body: CareContextDraft, section: "settings" | "knowledge") {
+  const { knowledge, ...settings } = body;
+  return request<{ revision: number }>(`/v1/care/context/${section}/draft`, {
+    method: "POST", body: JSON.stringify(section === "knowledge" ? { knowledge } : settings),
+  });
 }
 
 export function getDemoAccounts(): Promise<DemoAccountsResponse> {
@@ -88,6 +115,10 @@ export function getAuditLog(sessionId: string): Promise<AuditEntry[]> {
   return request<AuditEntry[]>(`/v1/care/sessions/${sessionId}/audit`);
 }
 
+export function getConversationMessages(sessionId: string): Promise<{ speaker: string; text: string; created_at: string }[]> {
+  return request(`/v1/care/sessions/${sessionId}/messages`);
+}
+
 export function resetCareDemo(): Promise<{ status: string }> {
   return request<{ status: string }>("/v1/care/demo/reset", {
     method: "POST",
@@ -105,11 +136,12 @@ export function createPublicCareSession(
   input: {
     channel: CareChannel;
     surface: "standalone" | "embedded";
+    voice_adapter?: "browser-demo" | "assemblyai";
   },
 ): Promise<PublicCareSession> {
   return request<PublicCareSession>(`/v1/public/care/${tenantSlug}/sessions`, {
     method: "POST",
-    body: JSON.stringify({ ...input, voice_adapter: "browser-demo" }),
+    body: JSON.stringify({ voice_adapter: "browser-demo", ...input }),
   });
 }
 
@@ -141,6 +173,16 @@ export function runPublicCareFlow(
       body: JSON.stringify({ transcript }),
     },
   );
+}
+
+export function getVoiceStatus(tenantSlug: string): Promise<{ available: boolean; message: string }> {
+  return request(`/v1/public/care/${tenantSlug}/voice/status`);
+}
+
+export function careVoiceUrl(tenantSlug: string, sessionId: string): string {
+  const url = new URL(`${API_URL}/v1/public/care/${tenantSlug}/sessions/${sessionId}/voice`, window.location.origin);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url.toString();
 }
 
 export function getPublicHandoffStatus(

@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "../styles/typography.css";
+@import "../styles/demo-theme.css";
+@import "../styles/editorial-theme.css";
+@import "../styles/operra-board-tokens.css";
+@import "../styles/scrollbars.css";
 
 :root {
   --canvas: #0d100f;

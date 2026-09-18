@@ -16,8 +16,10 @@ import { useEffect, useMemo, useState } from "react";
 import { DepartmentIcon } from "@/components/department-icon";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DEPARTMENTS, getDepartmentBySlug } from "@/lib/departments";
+import { cx } from "@/utils/cx";
 
 function getPageContext(pathname: string): { section: string; page: string } {
+  if (pathname.startsWith("/workspace/email")) return { section: "Communications", page: "Email Studio" };
   if (pathname.includes("/session")) {
     return { section: "Customer Service", page: "Live Care session" };
   }
@@ -32,28 +34,35 @@ function getPageContext(pathname: string): { section: string; page: string } {
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, error, refresh, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) router.replace("/login");
-  }, [loading, router, user]);
+    if (!loading && !user && !error && !signingOut) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [loading, router, user, error, pathname, signingOut]);
 
   const departments = useMemo(
     () => DEPARTMENTS.filter((department) => user?.departments.includes(department.id)),
     [user],
   );
   const context = getPageContext(pathname);
+  const requestedDepartment = getDepartmentBySlug(pathname.split("/departments/")[1]?.split("/")[0] ?? "");
 
   async function signOut() {
-    await logout();
-    router.replace("/login");
+    setSigningOut(true);
+    setSignOutError(null);
+    try { await logout(); router.replace("/login"); }
+    catch { setSignOutError("Couldn't sign out. Please try again."); setSigningOut(false); }
   }
+
+  if (error && !user) return <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-[var(--canvas)] text-[var(--text)]"><h1>Connection interrupted</h1><p role="alert">{error}</p><button className="rounded-xl bg-[var(--text)] px-4 py-3 text-[var(--canvas)]" onClick={() => void refresh()}>Retry connection</button><Link href="/login">Back to sign in</Link></main>;
 
   if (loading || !user) {
     return (
-      <main className="workspace-loading">
-        <div className="workspace-loading-mark">O</div>
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-[var(--canvas)] text-[var(--text)]">
+        <div className="grid size-12 place-items-center rounded-xl border border-[var(--line)]">O</div>
         <p>Opening your workspace...</p>
       </main>
     );
@@ -66,24 +75,24 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     .join("");
 
   return (
-    <div className="workspace-shell">
-      <aside className={`workspace-sidebar ${menuOpen ? "sidebar-open" : ""}`}>
-        <div className="sidebar-brand-row">
-          <Link className="workspace-brand" href="/workspace" onClick={() => setMenuOpen(false)}>
-            <span className="brand-mark" aria-hidden="true">O</span>
+    <div className="operra-editorial min-h-dvh bg-[var(--canvas)] text-[var(--text)] lg:grid lg:grid-cols-[240px_minmax(0,1fr)] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-[var(--text)]">
+      <aside className={cx("fixed inset-y-0 left-0 z-40 flex w-60 flex-col gap-6 overflow-y-auto border-r border-[var(--line)] bg-[var(--canvas)] p-5 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0", menuOpen ? "translate-x-0" : "-translate-x-full")}>
+        <div className="flex items-center justify-between">
+          <Link className="flex items-center gap-3 [&_small]:block [&_small]:mt-1 [&_small]:text-xs [&_small]:text-[var(--muted)]" href="/workspace" onClick={() => setMenuOpen(false)}>
+            <span className="grid size-9 place-items-center rounded-xl border border-[var(--line-strong)] text-lg" aria-hidden="true">O</span>
             <div>
-              <span className="brand-name">OPERRA</span>
+              <span className="text-xl font-semibold lowercase tracking-tight">OPERRA</span>
               <small>Product sandbox</small>
             </div>
           </Link>
-          <button className="mobile-close" type="button" onClick={() => setMenuOpen(false)} aria-label="Close navigation">
+          <button className="p-2 lg:hidden" type="button" onClick={() => setMenuOpen(false)} aria-label="Close navigation">
             <X size={20} weight="bold" />
           </button>
         </div>
 
-        <nav className="workspace-nav" aria-label="Workspace navigation">
+        <nav className="flex flex-col gap-2" aria-label="Workspace navigation">
           <Link
-            className={pathname === "/workspace" ? "nav-item nav-active" : "nav-item"}
+            className={pathname === "/workspace" ? "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors hover:bg-[var(--surface-raised)] bg-[var(--surface-raised)] text-[var(--text)]" : "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors hover:bg-[var(--surface-raised)] text-[var(--muted)]"}
             href="/workspace"
             onClick={() => setMenuOpen(false)}
           >
@@ -91,26 +100,32 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             Overview
           </Link>
 
-          <p className="nav-group-label">Departments</p>
-          {departments.map((department) => {
+          {(user.role === "executive" || user.role === "care_manager") && <>
+            <Link href="/workspace/care-settings" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-sm text-[var(--muted)] hover:bg-[var(--surface-raised)]">Agent Settings</Link>
+            <Link href="/workspace/care-knowledge" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-sm text-[var(--muted)] hover:bg-[var(--surface-raised)]">Knowledge Base</Link>
+          </>}
+          {user.departments.some(department => ["customer_service", "finance", "sales"].includes(department)) && <Link href="/workspace/email" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-body-medium text-text-secondary hover:bg-background-tertiary-default">Email Studio</Link>}
+          <p className="mt-5 px-3 text-xs text-[var(--muted)]">Departments</p>
+          {departments.filter(department => department.status === "active" || department.id === "finance" || department.id === "sales").map((department) => {
             const href = `/workspace/departments/${department.slug}`;
             const active = pathname.startsWith(href);
             return (
               <Link
-                className={active ? "nav-item nav-active" : "nav-item"}
+                className={active ? "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors hover:bg-[var(--surface-raised)] bg-[var(--surface-raised)] text-[var(--text)]" : "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors hover:bg-[var(--surface-raised)] text-[var(--muted)]"}
                 href={href}
                 key={department.id}
                 onClick={() => setMenuOpen(false)}
               >
                 <DepartmentIcon id={department.id} size={19} />
                 <span>{department.name}</span>
-                {department.status === "active" && <span className="nav-live">Live</span>}
+                {department.status === "active" && <span className="ml-auto text-xs text-[var(--muted)]">Testing</span>}
               </Link>
             );
           })}
+          <div className="mt-4 rounded-xl border border-[var(--line)] p-3 text-xs leading-relaxed text-[var(--muted)] [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[var(--text)]"><strong>Building step by step.</strong>Care is in testing. Collect and Sales have guided workspaces.</div>
         </nav>
 
-        <div className="sidebar-company">
+        <div className="mt-auto flex items-center gap-3 text-sm [&_span]:mt-1 [&_span]:block [&_span]:text-xs [&_span]:text-[var(--muted)]">
           <Buildings size={19} weight="duotone" aria-hidden="true" />
           <div>
             <strong>{user.company_name}</strong>
@@ -118,36 +133,37 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="sidebar-profile">
-          <div className="profile-avatar" aria-hidden="true">{initials}</div>
+        <div className="grid grid-cols-[32px_minmax(0,1fr)_24px] items-center gap-2 border-t border-[var(--line)] pt-5 [&_strong]:block [&_strong]:truncate [&_strong]:text-xs [&_span]:block [&_span]:truncate [&_span]:text-[10px] [&_span]:text-[var(--muted)]">
+          <div className="grid size-8 place-items-center rounded-lg bg-[var(--surface-raised)] text-xs" aria-hidden="true">{initials}</div>
           <div>
             <strong>{user.name}</strong>
             <span>{user.email}</span>
           </div>
-          <button type="button" onClick={signOut} aria-label="Sign out" title="Sign out">
+          <button type="button" disabled={signingOut} onClick={signOut} aria-label="Sign out" title="Sign out">
             <SignOut size={18} weight="bold" aria-hidden="true" />
           </button>
         </div>
+        {signOutError && <p role="alert">{signOutError}</p>}
       </aside>
 
-      {menuOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <button className="fixed inset-0 z-30 bg-[var(--canvas)]/80 lg:hidden" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
 
-      <div className="workspace-main">
-        <header className="workspace-topbar">
-          <button className="mobile-menu" type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation">
+      <div className="min-w-0">
+        <header className="flex h-16 items-center gap-4 border-b border-[var(--line)] px-5 md:px-8">
+          <button className="p-2 lg:hidden" type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation">
             <List size={21} weight="bold" />
           </button>
-          <div className="workspace-breadcrumb">
+          <div className="flex items-center gap-3 text-xs text-[var(--muted)] [&_strong]:font-medium [&_strong]:text-[var(--text)]">
             <span>{context.section}</span>
             <CaretRight size={13} weight="bold" aria-hidden="true" />
             <strong>{context.page}</strong>
           </div>
-          <div className="workspace-topbar-role">
+          <div className="ml-auto hidden items-center gap-2 text-xs text-[var(--muted)] md:flex">
             <ShieldCheck size={15} weight="fill" aria-hidden="true" />
             <span>Governed as {user.role_label}</span>
           </div>
         </header>
-        <div className="workspace-page">{children}</div>
+        <div className="mx-auto max-w-7xl p-5 md:p-8">{requestedDepartment && !user.departments.includes(requestedDepartment.id) ? <main className="flex flex-col items-start gap-4 rounded-2xl border border-[var(--line)] p-8"><ShieldCheck size={28} /><h1>This department isn't available to your role.</h1><p>Your account can access {departments.map(item => item.name).join(", ")}.</p><Link href="/workspace">Return to your workspace</Link></main> : children}</div>
       </div>
     </div>
   );

@@ -3,10 +3,10 @@
   "private": true,
   "packageManager": "pnpm@10.15.1",
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @operra/web dev",
     "build:web": "pnpm --filter @operra/web build",
     "test:web": "pnpm --filter @operra/web test",
     "typecheck": "pnpm --filter @operra/contracts typecheck && pnpm --filter @operra/web typecheck"
   }
 }
-

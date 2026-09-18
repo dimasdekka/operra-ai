@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "shadcn": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "shadcn@latest",
+        "mcp"
+      ]
+    },
+    "boardui": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "boardui@latest",
+        "mcp"
+      ]
+    }
+  }
+}

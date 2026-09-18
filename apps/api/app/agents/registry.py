@@ -36,7 +36,16 @@ CARE_AGENT = AgentConfig(
     ),
 )
 
-AGENTS = {CARE_AGENT.id: CARE_AGENT}
+COLLECT_AGENT = AgentConfig(id="collect", role="Accounts Receivable",
+    allowed_tools=frozenset({"get_invoice", "record_payment_promise", "create_invoice_dispute",
+                             "schedule_followup", "request_invoice_correction", "escalate_to_finance", "resolve_collection_task"}),
+    permissions=frozenset({"invoices:read", "collections:write"}))
+
+SALES_AGENT = AgentConfig(id="sales", role="Lead Qualification",
+    allowed_tools=frozenset({"get_lead", "record_discovery", "schedule_sales_call", "resolve_sales_followup"}),
+    permissions=frozenset({"leads:read", "leads:write"}))
+
+AGENTS = {CARE_AGENT.id: CARE_AGENT, COLLECT_AGENT.id: COLLECT_AGENT, SALES_AGENT.id: SALES_AGENT}
 
 
 def get_agent(agent_id: str) -> AgentConfig:

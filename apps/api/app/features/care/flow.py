@@ -30,7 +30,7 @@ class CareFlowResponse(BaseModel):
     transcript: str
     tool_results: list[ToolCallResult]
     response_text: str
-    outcome: Literal["resolved", "escalated"]
+    outcome: Literal["resolved", "escalated", "active"]
     handoff: HandoffSummary | None = None
 
 

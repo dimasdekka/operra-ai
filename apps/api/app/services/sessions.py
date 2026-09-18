@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from threading import Lock
 from datetime import datetime, timezone
 from secrets import token_urlsafe
 from uuid import uuid4
@@ -20,6 +21,8 @@ class CareSession:
     owner_user_id: str | None
     public_access_token: str
     created_at: datetime
+    chat_turns: int = 0
+    chat_lock: object = field(default_factory=Lock, repr=False)
 
 
 class SessionStore:

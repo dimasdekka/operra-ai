@@ -6,10 +6,22 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes.care import public_router as public_care_router
-from app.api.routes.care import router as care_router
+from app.features.care.routes import public_router as public_care_router
+from app.features.care.routes import router as care_router
 from app.api.routes.health import router as health_router
 from app.api.routes.auth import router as auth_router
+from app.features.care.voice import router as voice_router
+from app.features.care.context import router as care_context_router
+from app.features.collect.routes import router as collect_router
+from app.features.collect.voice import router as collect_voice_router
+from app.features.collect.repository import CollectRepository
+from app.features.sales.routes import router as sales_router
+from app.features.sales.voice import router as sales_voice_router
+from app.features.sales.repository import SalesRepository
+from app.features.demo.routes import router as demo_router
+from app.features.demo.voice import router as demo_voice_router
+from app.features.email_studio.routes import router as email_router
+from app.features.email_studio.service import EmailStore
 from app.config import Settings
 from app.container import build_container
 from app.repositories.company import SQLiteCompanyRepository
@@ -25,6 +37,9 @@ def create_app(database_path: Path | str | None = None) -> FastAPI:
         repository.initialize()
         if repository.get_customer("nova-tech", "CUS-1047") is None:
             repository.reset_and_seed()
+        CollectRepository(repository.database_path).initialize_collect()
+        SalesRepository(repository.database_path).initialize_sales()
+        EmailStore(repository.database_path).initialize()
         yield
 
     app = FastAPI(
@@ -34,6 +49,10 @@ def create_app(database_path: Path | str | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.container = container
+    app.state.voice_sessions = set()
+    app.state.collect_voice_sessions = {}
+    app.state.sales_voice_sessions = {}
+    app.state.demo_voice_sessions = {}
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.web_origin],
@@ -45,6 +64,15 @@ def create_app(database_path: Path | str | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(care_router)
     app.include_router(public_care_router)
+    app.include_router(voice_router)
+    app.include_router(care_context_router)
+    app.include_router(collect_router)
+    app.include_router(collect_voice_router)
+    app.include_router(sales_router)
+    app.include_router(sales_voice_router)
+    app.include_router(demo_router)
+    app.include_router(demo_voice_router)
+    app.include_router(email_router)
     return app
 
 

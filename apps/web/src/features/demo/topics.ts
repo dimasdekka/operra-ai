@@ -1,0 +1,7 @@
+export const topics = {
+  overview: { label: "Meet Operra", title: "A conversation.\nA useful next step.", description: "Specialist voice agents for the people who keep your company moving.", points: ["One company workspace", "Context for each department", "People approve important decisions"], question: "Give me a short introduction to Operra." },
+  care: { label: "Customer care", title: "Less explaining.\nMore resolving.", description: "Care checks the order, explains the refund and knows when your team should step in.", points: ["Customers join without an account", "Answers use company records", "Support requests reach the staff queue"], question: "Show me how Care helps a customer and what is really implemented." },
+  knowledge: { label: "Company knowledge", title: "Your company.\nYour context.", description: "Published company guidance gives Care the context for each conversation.", points: ["Edit company-specific guidance", "Review and publish changes", "Keep business records behind scoped tools"], question: "How do I give the AI knowledge about my company?" },
+  teams: { label: "Agent settings", title: "Your agent.\nYour guidelines.", description: "Configure how Care represents your company and when a person should step in.", points: ["Company-specific instructions", "Review changes before publishing", "Separate settings for each client"], question: "Show me the agent settings and explain what I can configure." },
+} as const;
+export type Topic = keyof typeof topics;

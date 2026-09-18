@@ -8,10 +8,12 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
 } from "react";
 
 import {
   getCurrentUser,
+  ApiError,
   login as loginRequest,
   logout as logoutRequest,
 } from "@/lib/api-client";
@@ -19,6 +21,7 @@ import {
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
+  error: string | null;
   login(email: string, password: string): Promise<AuthUser>;
   logout(): Promise<void>;
   refresh(): Promise<void>;
@@ -29,15 +32,22 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const revision = useRef(0);
 
   const refresh = useCallback(async () => {
+    const current = ++revision.current;
+    setLoading(true);
+    setError(null);
     try {
       const response = await getCurrentUser();
-      setUser(response.user);
-    } catch {
-      setUser(null);
+      if (current === revision.current) setUser(response.user);
+    } catch (caught) {
+      if (current !== revision.current) return;
+      if (caught instanceof ApiError && caught.status === 401) setUser(null);
+      else setError(caught instanceof Error ? caught.message : "Could not restore your session.");
     } finally {
-      setLoading(false);
+      if (current === revision.current) setLoading(false);
     }
   }, []);
 
@@ -46,19 +56,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const response = await loginRequest(email, password);
+    revision.current++;
+    let response;
+    try { response = await loginRequest(email, password); }
+    finally { setLoading(false); }
+    revision.current++;
+    setError(null);
+    setLoading(false);
     setUser(response.user);
     return response.user;
   }, []);
 
   const logout = useCallback(async () => {
     await logoutRequest();
+    revision.current++;
+    setError(null);
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, refresh }),
-    [user, loading, login, logout, refresh],
+    () => ({ user, loading, error, login, logout, refresh }),
+    [user, loading, error, login, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

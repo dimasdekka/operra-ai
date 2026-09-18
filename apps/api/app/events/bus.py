@@ -36,8 +36,12 @@ class EventBus:
         if len(tenant_history) > 200:
             del tenant_history[:-200]
         for queue in tuple(self._subscribers[event.session_id]):
+            if queue.full():
+                queue.get_nowait()
             queue.put_nowait(event)
         for queue in tuple(self._tenant_subscribers[event.tenant_id]):
+            if queue.full():
+                queue.get_nowait()
             queue.put_nowait(event)
 
     def subscribe(self, session_id: str) -> asyncio.Queue[ActivityEvent]:

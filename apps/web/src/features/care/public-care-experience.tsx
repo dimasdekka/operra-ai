@@ -1,516 +1,103 @@
 "use client";
 
-import type {
-  CareChannel,
-  CareFlowResponse,
-  CareHandoff,
-  PublicCareSession,
-  PublicCareTenant,
-} from "@operra/contracts";
-import {
-  ArrowRight,
-  Buildings,
-  ChatCircleDots,
-  CheckCircle,
-  ClockCountdown,
-  Headset,
-  LockKey,
-  Microphone,
-  PaperPlaneTilt,
-  PhoneCall,
-  ShieldCheck,
-  UserCheck,
-  WarningCircle,
-  Waveform,
-} from "@phosphor-icons/react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, ArrowCounterClockwise, ChatCircleDots, Microphone, PaperPlaneTilt, Headset, CheckCircle, CaretRight } from "@phosphor-icons/react";
+import type { PublicCareTenant, PublicCareSession, CareFlowResponse, CareHandoff } from "@operra/contracts";
+import { createPublicCareSession, getPublicCareTenant, identifyPublicCareCustomer, runPublicCareFlow, getPublicHandoffStatus, getVoiceStatus } from "@/lib/api-client";
+import { SupportEntry } from "./support-entry";
+import { cx } from "@/utils/cx";
+import { LiveVoicePanel } from "./live-voice-panel";
+import styles from "./care-experience.module.css";
 
-import { BrowserDemoVoiceAdapter } from "@/features/voice/browser-demo-adapter";
-import {
-  createPublicCareSession,
-  getPublicCareTenant,
-  getPublicHandoffStatus,
-  identifyPublicCareCustomer,
-  runPublicCareFlow,
-} from "@/lib/api-client";
-
-interface ConversationMessage {
-  id: string;
-  speaker: "customer" | "care";
-  text: string;
-}
-
-type IdentityStep = "name" | "reference" | "identified";
-type PublicPhase =
-  | "loading"
-  | "entry"
-  | "connecting"
-  | "ready"
-  | "listening"
-  | "processing"
-  | "complete"
-  | "error";
-
-export function PublicCareExperience({
-  tenantSlug,
-  surface,
-}: {
-  tenantSlug: string;
-  surface: "standalone" | "embedded";
-}) {
+export function PublicCareExperience({ tenantSlug, surface }: { tenantSlug: string; surface: "standalone" | "embedded" }) {
   const [tenant, setTenant] = useState<PublicCareTenant | null>(null);
-  const [channel, setChannel] = useState<CareChannel>("chat");
-  const [phase, setPhase] = useState<PublicPhase>("loading");
+  const [voice, setVoice] = useState<{ available: boolean; message: string } | null>(null);
+  const [mode, setMode] = useState<"entry" | "chat" | "voice">("entry");
   const [session, setSession] = useState<PublicCareSession | null>(null);
-  const [identityStep, setIdentityStep] = useState<IdentityStep>("name");
-  const [customerName, setCustomerName] = useState("");
-  const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [step, setStep] = useState<"name" | "reference" | "question">("name");
+  const [name, setName] = useState("");
+  const [messages, setMessages] = useState<{ speaker: string; text: string }[]>([]);
   const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [flow, setFlow] = useState<CareFlowResponse | null>(null);
   const [handoff, setHandoff] = useState<CareHandoff | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const adapterRef = useRef(new BrowserDemoVoiceAdapter());
+  const [handoffError, setHandoffError] = useState(false);
+  const lock = useRef(false);
+
+  async function retryVoice() {
+    setVoice(null);
+    try { setVoice(await getVoiceStatus(tenantSlug)); }
+    catch { setVoice({ available: false, message: "Voice is unavailable. Please use chat." }); }
+  }
+  const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
-    void getPublicCareTenant(tenantSlug)
-      .then((result) => {
-        if (!active) return;
-        setTenant(result);
-        setPhase("entry");
-      })
-      .catch((caught) => {
-        if (!active) return;
-        setError(caught instanceof Error ? caught.message : "Care is unavailable.");
-        setPhase("error");
-      });
-    return () => {
-      active = false;
-      adapterRef.current.stop();
-    };
+    getPublicCareTenant(tenantSlug).then(data => { if (active) setTenant(data); }).catch(error => { if (active) setError(error.message); });
+    getVoiceStatus(tenantSlug).then(data => { if (active) setVoice(data); }).catch(() => { if (active) setVoice({ available: false, message: "Could not check voice availability. Chat is still available." }); });
+    return () => { active = false; };
   }, [tenantSlug]);
-
+  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages, busy]);
   useEffect(() => {
-    if (
-      !session ||
-      !flow?.handoff ||
-      handoff?.status === "assigned" ||
-      handoff?.status === "resolved"
-    ) return;
+    if (!session || !flow?.handoff) return;
     let active = true;
-    const handoffId = flow.handoff.handoff_id;
-    const poll = async () => {
-      try {
-        const next = await getPublicHandoffStatus(tenantSlug, session, handoffId);
-        if (active) setHandoff(next);
-      } catch {
-        // The active conversation remains usable if a status poll is interrupted.
-      }
-    };
-    void poll();
-    const interval = window.setInterval(() => void poll(), 2_000);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, [flow?.handoff, handoff?.status, session, tenantSlug]);
+    const poll = () => getPublicHandoffStatus(tenantSlug, session, flow.handoff!.handoff_id).then(data => { if (active) { setHandoff(data); setHandoffError(false); } }).catch(() => { if (active) setHandoffError(true); });
+    void poll(); const timer = window.setInterval(() => void poll(), 2500);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [session, flow?.handoff, tenantSlug]);
 
-  async function beginSession(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPhase("connecting");
-    setError(null);
+  async function begin() {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setError(null);
     try {
-      const next = await createPublicCareSession(tenantSlug, { channel, surface });
-      const welcome = `Hi, I’m Operra Care for ${tenant?.company_name}. ${next.next_prompt}`;
-      setSession(next);
-      setIdentityStep("name");
-      setMessages([{ id: "care-welcome", speaker: "care", text: welcome }]);
-      setPhase("ready");
-      if (next.channel === "voice") await adapterRef.current.speak(welcome);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Care could not start.");
-      setPhase("entry");
-    }
+      const next = await createPublicCareSession(tenantSlug, { channel: "chat", surface });
+      setSession(next); setStep("name"); setMode("chat"); setFlow(null); setHandoff(null); setName(""); setInput("");
+      setMessages([{ speaker: "Care", text: "Hi, I'm Operra Care for " + tenant?.company_name + ". May I have your full name?" }]);
+    } catch (error) { setError(error instanceof Error ? error.message : "Could not start Care."); }
+    finally { lock.current = false; setBusy(false); }
   }
-
-  async function sendMessage(text: string) {
+  async function send(text: string) {
     const clean = text.trim();
-    if (!session || !clean || phase === "processing") return;
-    adapterRef.current.stop();
-    setError(null);
-    setInput("");
-    setMessages((current) => [
-      ...current,
-      { id: `customer-${Date.now()}`, speaker: "customer", text: clean },
-    ]);
-
-    if (identityStep === "name") {
-      const firstName = clean.split(/\s+/)[0];
-      const reply = `Thanks, ${firstName}. What email or order number can I use to find your ${tenant?.company_name} customer record?`;
-      setCustomerName(clean);
-      setIdentityStep("reference");
-      setMessages((current) => [
-        ...current,
-        { id: `care-reference-${Date.now()}`, speaker: "care", text: reply },
-      ]);
-      setPhase("ready");
-      if (session.channel === "voice") await adapterRef.current.speak(reply);
-      return;
-    }
-
-    if (identityStep === "reference") {
-      setPhase("processing");
-      try {
-        const identified = await identifyPublicCareCustomer(tenantSlug, session, {
-          name: customerName,
-          reference: clean,
-        });
-        const firstName = identified.customer_name?.split(" ")[0] ?? "there";
-        const reply = `I found your ${tenant?.company_name} customer profile, ${firstName}. How can I help today?`;
-        setSession(identified);
-        setIdentityStep("identified");
-        setMessages((current) => [
-          ...current,
-          { id: `care-identified-${Date.now()}`, speaker: "care", text: reply },
-        ]);
-        setPhase("ready");
-        if (identified.channel === "voice") await adapterRef.current.speak(reply);
-      } catch (caught) {
-        const detail = caught instanceof Error
-          ? caught.message
-          : "I couldn't match those details.";
-        const reply = `${detail} Let’s try again. What is your full name?`;
-        setCustomerName("");
-        setIdentityStep("name");
-        setMessages((current) => [
-          ...current,
-          { id: `care-retry-${Date.now()}`, speaker: "care", text: reply },
-        ]);
-        setPhase("ready");
-        if (session.channel === "voice") await adapterRef.current.speak(reply);
-      }
-      return;
-    }
-
-    setPhase("processing");
+    if (!clean || !session || lock.current || handoff) return;
+    lock.current = true; setBusy(true); setError(null); setInput("");
+    setMessages(items => [...items, { speaker: "You", text: clean }]);
     try {
-      const result = await runPublicCareFlow(tenantSlug, session, clean);
-      setFlow(result);
-      setMessages((current) => [
-        ...current,
-        { id: `care-${Date.now()}`, speaker: "care", text: result.response_text },
-      ]);
-      if (result.handoff && session.customer_id && session.customer_name) {
-        setHandoff({
-          id: result.handoff.handoff_id,
-          conversation_id: session.session_id,
-          customer_id: session.customer_id,
-          customer_name: session.customer_name,
-          channel: session.channel,
-          status: result.handoff.status,
-          priority: result.handoff.priority,
-          reason: clean,
-          assigned_user_name: null,
-          created_at: new Date().toISOString(),
-          accepted_at: null,
-        });
+      let reply: string;
+      if (step === "name") {
+        if (clean.length < 2) throw new Error("Please enter your full name.");
+        setName(clean); setStep("reference"); reply = "Thanks. What email or order number can I use to find your customer record?";
+      } else if (step === "reference") {
+        const matched = await identifyPublicCareCustomer(tenantSlug, session, { name, reference: clean });
+        setSession(matched); setStep("question"); reply = "I found your demo customer record, " + matched.customer_name?.split(" ")[0] + ". How can I help with your order or refund?";
+      } else {
+        const result = await runPublicCareFlow(tenantSlug, session, clean);
+        setFlow(result); reply = result.response_text;
       }
-      if (session.channel === "voice") {
-        await adapterRef.current.speak(result.response_text);
-      }
-      setPhase("complete");
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Care could not respond.");
-      setPhase("ready");
-    }
+      setMessages(items => [...items, { speaker: "Care", text: reply }]);
+    } catch (error) { setError(error instanceof Error ? error.message : "Care could not respond. Please try again."); }
+    finally { lock.current = false; setBusy(false); }
   }
+  const prompt = step === "name" ? "Your full name" : step === "reference" ? "Email or order reference" : "Ask about your order or refund";
+  const hints = step === "name" ? [[tenant?.demo.customer_name ?? "", "Use Maya Pranoto"]] : step === "reference" ? [[tenant?.demo.order_reference ?? "", "Use ORD-4821"]] : [[tenant?.demo.resolved_prompt ?? "", "Where is my refund?"], [tenant?.demo.escalation_prompt ?? "", "Request a person"]];
+  function submit(event: FormEvent) { event.preventDefault(); void send(input); }
 
-  function startVoice() {
-    if (!adapterRef.current.isSupported()) {
-      setError("Voice recognition is unavailable here. You can type below instead.");
-      return;
-    }
-    setError(null);
-    adapterRef.current.start({
-      onStatus: (status) => {
-        if (status === "listening") setPhase("listening");
-      },
-      onTranscript: (text, isFinal) => {
-        setInput(text);
-        if (isFinal) {
-          adapterRef.current.stop();
-          void sendMessage(text);
-        }
-      },
-      onError: (message) => {
-        setError(message);
-        setPhase("ready");
-      },
-    });
-  }
-
-  function submitMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void sendMessage(input);
-  }
-
-  const isIdentified = identityStep === "identified" && Boolean(session?.customer_id);
-  const composerPlaceholder = identityStep === "name"
-    ? "Type your full name"
-    : identityStep === "reference"
-      ? "Type your email or order number"
-      : session?.channel === "voice"
-        ? "Or type your message"
-        : "Write your message";
-
-  if (phase === "loading") {
-    return (
-      <main className={`public-care public-care-${surface}`}>
-        <div className="public-care-loading">
-          <span className="brand-mark" aria-hidden="true">O</span>
-          <p>Opening secure Care channel...</p>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className={`public-care public-care-${surface}`}>
-      <header className="public-care-header">
-        <div className="client-care-brand">
-          <span className="client-brand-mark" aria-hidden="true">
-            <Buildings size={19} weight="duotone" />
-          </span>
-          <div>
-            <strong>{tenant?.support_name ?? "Customer Care"}</strong>
-            <span>Powered by Operra</span>
-          </div>
-        </div>
-        <div className="public-care-security">
-          <ShieldCheck size={16} weight="fill" aria-hidden="true" />
-          Secure company channel
-        </div>
-      </header>
-
-      {!session ? (
-        <section className="public-identify-shell">
-          <div className="public-identify-copy">
-            <span className="public-eyebrow">No account. No customer login.</span>
-            <h1>Just start talking. Care finds the right context.</h1>
-            <p>
-              Operra Care asks for your name and one simple customer detail inside
-              the conversation—just like a real support agent would.
-            </p>
-            <div className="public-channel-story">
-              <div>
-                <ChatCircleDots size={19} weight="duotone" aria-hidden="true" />
-                <span>Start instantly on this page or inside the client app</span>
-              </div>
-              <div>
-                <PhoneCall size={19} weight="duotone" aria-hidden="true" />
-                <span>Chat and voice use the same NovaTech customer data</span>
-              </div>
-              <div>
-                <Headset size={19} weight="duotone" aria-hidden="true" />
-                <span>Serious issues move to a real NovaTech agent</span>
-              </div>
-            </div>
-          </div>
-
-          <form className="public-identify-card" onSubmit={beginSession}>
-            <div className="public-form-heading">
-              <span><UserCheck size={22} weight="duotone" aria-hidden="true" /></span>
-              <div>
-                <h2>Start without an account</h2>
-                <p>Care will ask for your details naturally after you connect.</p>
-              </div>
-            </div>
-
-            <fieldset className="public-channel-picker">
-              <legend>How would you like to connect?</legend>
-              <button
-                className={channel === "chat" ? "public-channel-active" : ""}
-                type="button"
-                onClick={() => setChannel("chat")}
-                aria-pressed={channel === "chat"}
-              >
-                <ChatCircleDots size={19} weight="duotone" aria-hidden="true" />
-                <span><strong>Chat</strong><small>Type with Care</small></span>
-              </button>
-              <button
-                className={channel === "voice" ? "public-channel-active" : ""}
-                type="button"
-                onClick={() => setChannel("voice")}
-                aria-pressed={channel === "voice"}
-              >
-                <Microphone size={19} weight="duotone" aria-hidden="true" />
-                <span><strong>Voice</strong><small>Speak with Care</small></span>
-              </button>
-            </fieldset>
-
-            {error && (
-              <div className="public-care-error" role="alert">
-                <WarningCircle size={17} weight="fill" aria-hidden="true" />
-                {error}
-              </div>
-            )}
-
-            <button className="public-connect-button" type="submit" disabled={phase === "connecting"}>
-              {phase === "connecting" ? "Opening Care..." : `Start ${channel}`}
-              {phase !== "connecting" && <ArrowRight size={17} weight="bold" aria-hidden="true" />}
-            </button>
-            <p className="public-privacy-note">
-              <LockKey size={14} weight="duotone" aria-hidden="true" />
-              No Operra account is created. This session belongs to {tenant?.company_name}.
-            </p>
-          </form>
-        </section>
-      ) : (
-        <section className="public-conversation-shell">
-          <div className="public-conversation-main">
-            <div className="public-session-meta">
-              <div>
-                <span className="public-eyebrow">
-                  {isIdentified ? "Customer context connected" : "No-login Care session"}
-                </span>
-                <h1>
-                  {session.customer_name
-                    ? `Hi, ${session.customer_name.split(" ")[0]}.`
-                    : "Let’s get you connected."}
-                </h1>
-              </div>
-              <div className="verified-customer-chip">
-                {isIdentified
-                  ? <CheckCircle size={16} weight="fill" aria-hidden="true" />
-                  : <LockKey size={16} weight="duotone" aria-hidden="true" />}
-                {isIdentified ? session.customer_id : "Guest"} · {session.channel}
-              </div>
-            </div>
-
-            <div className="public-message-stage" aria-live="polite">
-              {messages.map((message) => (
-                <article
-                  className={`public-message public-message-${message.speaker}`}
-                  key={message.id}
-                >
-                  <span>{message.speaker === "care" ? "Operra Care" : "You"}</span>
-                  <p>{message.text}</p>
-                </article>
-              ))}
-              {phase === "processing" && (
-                <article className="public-message public-message-care public-message-working">
-                  <span>Operra Care</span>
-                  <div><i /><i /><i /></div>
-                </article>
-              )}
-            </div>
-
-            {error && (
-              <div className="public-care-error" role="alert">
-                <WarningCircle size={17} weight="fill" aria-hidden="true" />
-                {error}
-              </div>
-            )}
-
-            <div className="public-demo-prompts">
-              <span>{isIdentified ? "Demo requests" : "Demo answer"}</span>
-              {identityStep === "name" && (
-                <button type="button" onClick={() => void sendMessage(tenant?.demo.customer_name ?? "")}>Use Maya Pranoto</button>
-              )}
-              {identityStep === "reference" && (
-                <>
-                  <button type="button" onClick={() => void sendMessage(tenant?.demo.customer_reference ?? "")}>Use demo email</button>
-                  <button type="button" onClick={() => void sendMessage(tenant?.demo.order_reference ?? "")}>Use ORD-4821</button>
-                </>
-              )}
-              {isIdentified && (
-                <>
-                  <button type="button" onClick={() => void sendMessage(tenant?.demo.resolved_prompt ?? "")}>Refund status</button>
-                  <button type="button" onClick={() => void sendMessage(tenant?.demo.escalation_prompt ?? "")}>Serious issue</button>
-                </>
-              )}
-            </div>
-
-            {session.channel === "voice" && (
-              <button
-                className={`public-voice-button ${phase === "listening" ? "public-voice-listening" : ""}`}
-                type="button"
-                onClick={startVoice}
-                disabled={phase === "processing"}
-              >
-                {phase === "listening" ? <Waveform size={20} weight="bold" /> : <Microphone size={20} weight="bold" />}
-                {phase === "listening" ? "Listening now" : "Speak with Operra Care"}
-              </button>
-            )}
-
-            <form className="public-composer" onSubmit={submitMessage}>
-              <input
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                placeholder={composerPlaceholder}
-                disabled={phase === "processing"}
-                autoFocus
-              />
-              <button type="submit" aria-label="Send message" disabled={!input.trim() || phase === "processing"}>
-                <PaperPlaneTilt size={18} weight="fill" aria-hidden="true" />
-              </button>
-            </form>
-          </div>
-
-          <aside className="public-resolution-panel">
-            <span className="public-eyebrow">Live case state</span>
-            {!isIdentified ? (
-              <div className="public-case-empty">
-                <UserCheck size={31} weight="duotone" aria-hidden="true" />
-                <h2>Finding your customer record</h2>
-                <p>
-                  Care only needs your full name and an email or order number. No
-                  password and no Operra customer account.
-                </p>
-                <span className="handoff-live-status">
-                  <ShieldCheck size={14} weight="fill" />
-                  {identityStep === "name" ? "Step 1 of 2 · Name" : "Step 2 of 2 · Customer detail"}
-                </span>
-              </div>
-            ) : !flow ? (
-              <div className="public-case-empty">
-                <ShieldCheck size={27} weight="duotone" aria-hidden="true" />
-                <h2>Ready to help</h2>
-                <p>Customer context is connected. Care can now use NovaTech’s permitted business tools.</p>
-              </div>
-            ) : flow.outcome === "resolved" ? (
-              <div className="public-case-resolved">
-                <CheckCircle size={31} weight="fill" aria-hidden="true" />
-                <h2>Resolved by Care</h2>
-                <p>A support case and complete tool audit were saved for NovaTech.</p>
-                <div className="public-tool-list">
-                  {flow.tool_results.map((tool) => (
-                    <span key={tool.call_id}><CheckCircle size={14} weight="fill" />{tool.name}()</span>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="public-handoff-state">
-                {handoff?.status === "assigned" ? (
-                  <>
-                    <Headset size={31} weight="duotone" aria-hidden="true" />
-                    <h2>Agent connected</h2>
-                    <p>{handoff.assigned_user_name} has accepted the conversation with full context.</p>
-                    <span className="handoff-live-status"><CheckCircle size={14} weight="fill" />Connected</span>
-                  </>
-                ) : (
-                  <>
-                    <ClockCountdown size={31} weight="duotone" aria-hidden="true" />
-                    <h2>Real agent requested</h2>
-                    <p>NovaTech’s support queue received the customer identity, transcript, and issue summary.</p>
-                    <span className="handoff-wait-status"><Waveform size={14} weight="bold" />Waiting for agent</span>
-                  </>
-                )}
-              </div>
-            )}
-          </aside>
-        </section>
-      )}
-    </main>
-  );
+  return <main className={cx(styles.page, "[--paper:var(--canvas)]! [--panel:var(--surface)]! [--ink:var(--text)]! [--muted:var(--care-muted)]! [--stroke:var(--line)]! [--tint:var(--surface-raised)]! [--brand:var(--text)]! [--care-muted:#9aa7a0] [color-scheme:dark]")} data-embedded={surface === "embedded"}>
+    {surface === "standalone" && <nav className={styles.topNav}><Link href="/"><ArrowLeft size={16} />Operra</Link><Link href="/login">Operator sign in<ArrowRight size={16} /></Link></nav>}
+    <div className={styles.layout}>
+      {surface === "standalone" && <aside className={styles.intro}><span className={styles.eyebrow}>NOVATECH CUSTOMER SUPPORT</span><h1>A little help.<br />A lot less waiting.</h1><p>Check an order, find a refund, or ask for a support specialist. No account needed.</p><div className={styles.demoGuide}><h2>Trying the hackathon demo?</h2><p>Use this seeded customer when Care asks.</p><dl><dt>Full name</dt><dd>Maya Pranoto</dd><dt>Order reference</dt><dd>ORD-4821</dd></dl><p>This sandbox uses sample data. Do not enter sensitive personal information.</p></div></aside>}
+      <section className={cx("min-w-0 overflow-hidden bg-[var(--panel)]", surface === "embedded" ? "min-h-dvh" : "rounded-3xl border border-[var(--stroke)]")} aria-label="NovaTech customer support">
+        <header className={styles.supportHeader}><span className={styles.mark}><Headset size={22} weight="bold" /></span><div><strong>{tenant?.support_name ?? "NovaTech Care"}</strong><small>AI support, powered by Operra</small></div>{mode === "chat" && <button className={styles.iconButton} onClick={() => setMode("entry")} aria-label="Back to support options"><ArrowCounterClockwise size={18} /></button>}</header>
+        {mode === "voice" ? <LiveVoicePanel tenantSlug={tenantSlug} surface={surface} onBack={() => setMode("entry")} /> : mode === "entry" ? <SupportEntry ready={!!tenant} busy={busy} voiceAvailable={voice?.available} onChat={() => void begin()} onVoice={() => setMode("voice")} onRetryVoice={() => void retryVoice()} /> : <div className={styles.chat}>
+          <div className={styles.messages} ref={log} role="log" aria-label="Support conversation" aria-live="polite">{messages.map((message, index) => <article key={index} className={message.speaker === "You" ? styles.customerMessage : styles.agentMessage}><small>{message.speaker}</small><p>{message.text}</p></article>)}{busy && <p className={styles.working} role="status">Care is checking...</p>}</div>
+          {flow && flow.outcome !== "active" && <div className={styles.receipt} role="status"><CheckCircle size={16} /> {flow.outcome === "resolved" ? "Your refund update has been saved." : "Your request has been sent to the support team."}</div>}
+          {handoffError && <p role="status" className="py-2 text-xs text-[var(--muted)]">Reconnecting to the support queue. Your request is saved; no need to send it again.</p>}
+          {flow?.handoff ? <div className={styles.handoff}><Headset size={20} /><p>{handoff?.status === "resolved" ? "Your support case was marked resolved." : handoff?.status === "assigned" ? handoff.assigned_user_name + " has accepted your case for review." : "Your case is in NovaTech's human support queue. Waiting for an operator to accept."}</p><small>This demo queues the case; a live phone transfer is not connected.</small></div> : <><div className={styles.suggestions}>{hints.map(([value, label]) => <button disabled={busy} key={label} onClick={() => void send(value)}>{label}<ArrowRight size={13} /></button>)}</div><form className={styles.composer} onSubmit={submit}><label className={styles.srOnly} htmlFor="care-message">{prompt}</label><input id="care-message" value={input} onChange={event => setInput(event.target.value)} placeholder={prompt} maxLength={step === "question" ? 500 : 120} disabled={busy} autoComplete="off" /><button aria-label="Send message" disabled={!input.trim() || busy}><PaperPlaneTilt size={19} weight="fill" /></button></form></>}
+        </div>}
+        {error && <div className={styles.error} role="alert">{error}{step === "reference" && <button className={styles.quiet} onClick={() => { setStep("name"); setError(null); }}>Change name</button>}{!tenant && <button className={styles.quiet} onClick={() => window.location.reload()}>Try again</button>}</div>}
+        <footer className={styles.supportFooter}>NovaTech sandbox · No customer account required</footer>
+      </section>
+    </div>
+  </main>;
 }

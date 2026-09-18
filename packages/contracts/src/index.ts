@@ -110,7 +110,7 @@ export interface CareFlowResponse {
   transcript: string;
   tool_results: ToolCallResult[];
   response_text: string;
-  outcome: "resolved" | "escalated";
+  outcome: "resolved" | "escalated" | "active";
   handoff: {
     handoff_id: string;
     status: "waiting" | "assigned" | "resolved";

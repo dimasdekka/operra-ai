@@ -1,5 +1,7 @@
 node_modules/
 .next/
+.next-check/
+.codex-tmp/
 dist/
 .pnpm-store/
 __pycache__/
@@ -10,4 +12,3 @@ __pycache__/
 apps/api/operra.db
 apps/api/*.db-shm
 apps/api/*.db-wal
-
