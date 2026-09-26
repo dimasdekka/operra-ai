@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import {
   Table,
   TableHeader,
@@ -24,6 +25,8 @@ export function SalesWorkspace() {
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [detailError, setDetailError] = useState("");
+  const [section, setSection] = useState("discovery");
   const refresh = () => setVersion((value) => value + 1);
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export function SalesWorkspace() {
       .then((data) => {
         if (active) {
           setLeads(data);
-          setSelected((current) => current || data[0]?.id || "");
+          setSelected((current) => data.some(item => item.id === current) ? current : data[0]?.id || "");
         }
       })
       .catch((failure) => {
@@ -49,15 +52,16 @@ export function SalesWorkspace() {
   }, [version]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected) { setDetail(null); setDetailError(""); return; }
     let active = true;
     setDetail(null);
+    setDetailError("");
     getLead(selected)
       .then((data) => {
         if (active) setDetail(data);
       })
       .catch((failure) => {
-        if (active) setError(failure.message);
+        if (active) setDetailError(failure.message);
       });
     return () => {
       active = false;
@@ -104,6 +108,7 @@ export function SalesWorkspace() {
         >
           <Table
             aria-label="Leads"
+            className="min-w-[32rem]"
             selectionMode="single"
             selectionBehavior="replace"
             disallowEmptySelection
@@ -151,7 +156,9 @@ export function SalesWorkspace() {
           aria-label="Lead workspace"
           className="space-y-6 rounded-3xl border border-border-button-default bg-background-primary-default p-6"
         >
-          {!detail ? (
+          {detailError ? (
+            <div className="space-y-3"><p role="alert" className="text-body-regular text-text-error-primary">{detailError}</p><Button variant="secondary" onClick={refresh}>Retry lead details</Button></div>
+          ) : !detail ? (
             <p role="status" className="text-body-regular text-text-secondary">
               {selected ? "Loading lead…" : "Choose a lead."}
             </p>
@@ -190,15 +197,21 @@ export function SalesWorkspace() {
                       ? "Next: review discovery, then request a follow-up if appropriate."
                       : "Next: capture the conversation and review the discovery details."}
               </p>
+              <Tabs selectedKey={section} onSelectionChange={key => setSection(String(key))}>
+                <div className="overflow-x-auto">
+                  <TabList aria-label="Sales submenu">
+                    <Tab id="discovery">Discovery</Tab>
+                    <Tab id="voice">Voice</Tab>
+                    <Tab id="followup">Follow-up</Tab>
+                    <Tab id="activity">Activity</Tab>
+                  </TabList>
+                </div>
+                <TabPanel id="followup" shouldForceMount className={section === "followup" ? "space-y-6" : "hidden"}>
+                  {!detail.lead.discovery && <div className="space-y-3"><h3 className="text-headline-medium">Review discovery first</h3><p className="text-body-regular text-text-secondary">Save the conversation details before requesting a follow-up for this lead.</p><Button variant="secondary" onClick={() => setSection("discovery")}>Open Discovery</Button></div>}
+                  {detail.lead.discovery?.buying_intent === "not_interested" && <p className="text-body-regular text-text-secondary">Follow-up is unavailable because this lead has indicated no interest.</p>}
               <ResolveFollowupForm
                 key={`resolve:${detail.lead.id}:${detail.lead.revision}`}
                 detail={detail}
-                onSaved={refresh}
-              />
-              <SalesVoicePanel key={`voice:${detail.lead.id}`} lead={detail.lead} onSaved={async () => refresh()} />
-              <DiscoveryForm
-                key={`${detail.lead.id}:${detail.lead.revision}`}
-                lead={detail.lead}
                 onSaved={refresh}
               />
               <SalesFollowupForm
@@ -206,6 +219,18 @@ export function SalesWorkspace() {
                 lead={detail.lead}
                 onSaved={refresh}
               />
+                </TabPanel>
+                <TabPanel id="voice" shouldForceMount className={section === "voice" ? "space-y-6" : "hidden"}>
+                  <SalesVoicePanel key={`voice:${detail.lead.id}`} lead={detail.lead} onSaved={async () => refresh()} />
+                </TabPanel>
+                <TabPanel id="discovery" shouldForceMount className={section === "discovery" ? "space-y-6" : "hidden"}>
+              <DiscoveryForm
+                key={`${detail.lead.id}:${detail.lead.revision}`}
+                lead={detail.lead}
+                onSaved={refresh}
+              />
+                </TabPanel>
+                <TabPanel id="activity" shouldForceMount className={section === "activity" ? "space-y-6" : "hidden"}>
               <section className="space-y-3 border-t border-separator-border pt-5">
                 <h3 className="text-headline-medium">Activity</h3>
                 {!detail.actions.length && (
@@ -243,6 +268,8 @@ export function SalesWorkspace() {
                   </article>
                 ))}
               </section>
+                </TabPanel>
+              </Tabs>
             </>
           )}
         </section>

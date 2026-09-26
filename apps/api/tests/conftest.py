@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.events.bus import EventBus
 from app.main import create_app
 from app.repositories.company import SQLiteCompanyRepository
+from app.seed_demo import seed_demo_database
 
 
 DEMO_PASSWORD = "operra-demo"
@@ -24,8 +25,8 @@ def login(client: TestClient, email: str) -> dict[str, object]:
 
 @pytest.fixture
 def repository(tmp_path: Path) -> SQLiteCompanyRepository:
-    repo = SQLiteCompanyRepository(tmp_path / "test.db")
-    repo.reset_and_seed()
+    path = seed_demo_database(tmp_path / "test.db")
+    repo = SQLiteCompanyRepository(path)
     return repo
 
 
@@ -36,6 +37,6 @@ def events() -> EventBus:
 
 @pytest.fixture
 def client(tmp_path: Path):
-    app = create_app(tmp_path / "api-test.db")
+    app = create_app(seed_demo_database(tmp_path / "api-test.db"))
     with TestClient(app) as test_client:
         yield test_client

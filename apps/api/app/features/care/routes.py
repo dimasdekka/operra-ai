@@ -475,6 +475,8 @@ def reset_demo(
     container: Container = Depends(get_container),
     _: AuthUser = Depends(require_department("customer_service")),
 ) -> dict[str, str]:
+    if not container.demo_mode:
+        raise HTTPException(status_code=404, detail="Demo reset is disabled")
     container.repository.reset_and_seed()
     container.sessions.clear()
     container.events.clear()

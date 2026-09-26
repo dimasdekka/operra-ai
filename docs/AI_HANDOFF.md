@@ -1,5 +1,46 @@
 # Operra — handoff lengkap untuk AI berikutnya
 
+> **Urutan baca terbaru (izin Collect setelah v4):** mulai dari
+> [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md), lalu
+> bagian bukti OP-04 di dokumen tersebut dan [M0_EXECUTION_REPORT.md](M0_EXECUTION_REPORT.md)
+> untuk bukti baseline/browser. Dokumen ini
+> menyimpan snapshot historis; angka tes, daftar tab dan prioritas lama di bawah
+> bukan status eksekusi terkini. Startup menjalankan migrasi/backfill dan pemeriksaan
+> konsistensi; tidak reset/seed otomatis. Seed tetap eksplisit.
+
+**Titik lanjut aktual:** migration v3 menyimpan promise/dispute terpisah dan
+menulisnya atomik bersama action/status/review. View v4 kini membaca lifecycle aktif
+untuk list/detail/task/portal; legacy status tetap ditulis untuk consistency checks.
+Enam capability eksplisit kini menjaga 18 endpoint HTTP staff Collect dan ownership/
+konfirmasi voice; policy Finance/Executive, department dan ID company/user diperiksa.
+Lanjutkan membership/session persisten OP-05 dan kontrak error/idempotency;
+belum ada invite/revoke sesi atau auth produksi.
+Bukti backend terakhir 393 passed; tidak ada browser ulang pada increment izin.
+Browser dispute/reply/reopen dua pihak sebelumnya lulus
+pada DB sintetis v4, bukan kesiapan pilot atau seluruh matriks UI. Backup dan periksa
+riwayat sebelum startup pada DB lama; drift/riwayat ambigu ditolak tanpa repair.
+Daftar kekurangan lengkap dan urutannya ada pada checklist awal rencana utama.
+
+Workspace navigation update: Sales detail uses BoardUI submenus Discovery, Voice,
+Follow-up, Activity. Collect uses Payment outcome, Voice, Tasks, Activity. Panels
+stay mounted while switching tabs to preserve unsaved input and voice. Finance
+task resolution now lives under Tasks; Activity links there instead of embedding
+action forms throughout the history.
+
+Update 22 September 2026: user requirements and verified limits are recorded in
+`graphify-out/OPERRA_CONTEXT.md`. BoardUI's complete theme is now imported before
+Operra overrides; primary workspace buttons use the editorial dark palette and
+error colors are legible on light backgrounds. Shared AI errors now distinguish
+authentication, usage limits, provider outage, timeout, and connection failure.
+Collect/Sales refresh discards a selection when its record disappears. The web
+test command explicitly lists its files to work with Windows shells.
+
+Verification today: 170 existing backend tests passed; generic real text model
+completion and provider voice greeting audio succeeded. Live Care business-tool
+testing was blocked by automatic approval review (seeded customer/order data
+would be sent externally). Browser microphone and real business-tool completion
+are therefore still unverified. Do not infer their success from unit tests.
+
 Snapshot: **11 September 2026, Asia/Jakarta**. Dokumen ini menjelaskan kondisi
 working tree, bukan klaim bahwa seluruh fitur sudah selesai atau sudah di-deploy.
 Tidak ada API key, token sesi, atau isi `.env` pribadi di dokumen ini.
@@ -529,6 +570,14 @@ scheduler, marketing campaigns, unsubscribe handling or delivery webhooks yet.
 Workspace colors now reuse the landing page's light editorial palette.
 
 Current focus is these three features, not additional landing-page polish.
+
+- `/workspace` now provides a real cross-feature operations overview instead of
+  redirecting any Care-enabled user into the Care inbox. It reads the existing
+  tenant-scoped Care, Collect, and Sales endpoints, combines unresolved human
+  handoffs, open collection tasks, and requested Sales follow-ups, and shows
+  recent persisted activity. Partial endpoint failures remain visible without
+  hiding the other departments. No separate analytics store or fabricated KPI
+  data was added.
 
 - Shared LLM adapter now rejects multiple alternative answers, truncated answers,
   malformed tool calls, duplicate call IDs, and tools absent from the request's

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { RiVoiceprintLine, RiArrowRightLine } from "@remixicon/react";
 import { ButtonLink } from "@/components/base/buttons/button";
+import { OperraBrand } from "@/components/operra-brand";
 import SoftAurora from "@/components/ui/soft-aurora";
 import { LandingNavigation } from "./landing-navigation";
 import { DemoDock } from "./demo-dock";
@@ -14,7 +15,7 @@ export function EditorialLanding() {
   return <main className="operra-editorial min-h-dvh overflow-x-clip bg-background-primary-default text-text-primary" id="home">
     <LandingNavigation />
     <header className="flex h-20 items-center justify-between px-6 lg:px-12">
-      <Link href="/" className="flex items-center gap-2 font-serif text-title-1-medium" aria-label="Operra home"><RiVoiceprintLine className="size-8" />operra</Link>
+      <OperraBrand markClassName="size-10" />
       <nav className="flex items-center gap-5 sm:gap-8" aria-label="Main navigation">
         <a href="#departments" className="hidden text-body-regular sm:block">Five agents</a>
         <Link href="/login" className="text-body-regular">Sign in</Link>

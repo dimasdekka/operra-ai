@@ -5,14 +5,15 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.dependencies import get_container, require_department
+from app.api.dependencies import get_container
+from app.features.collect.permissions import CollectPermission, require_collect_permission
 from app.container import Container
 from app.services.auth import AuthUser
 from app.features.collect.repository import CollectRepository
 from app.tools.models import ToolCallRequest
 
 router = APIRouter(prefix="/v1/collect", tags=["collect"])
-finance_user = require_department("finance")
+finance_user = require_collect_permission(CollectPermission.READ)
 
 
 class PromiseRequest(BaseModel):
@@ -64,8 +65,13 @@ def list_invoices(container: Container = Depends(get_container), user: AuthUser 
     return CollectRepository(container.repository.database_path).list_invoices(user.company_id)
 
 
+@router.get("/tasks")
+def list_tasks(container: Container = Depends(get_container), user: AuthUser = Depends(finance_user)):
+    return CollectRepository(container.repository.database_path).open_tasks(user.company_id)
+
+
 @router.post("/invoices/{invoice_id}/tasks/resolve")
-def resolve_task(invoice_id: str, request: ResolveTaskRequest, container: Container = Depends(get_container), user: AuthUser = Depends(finance_user)):
+def resolve_task(invoice_id: str, request: ResolveTaskRequest, container: Container = Depends(get_container), user: AuthUser = Depends(require_collect_permission(CollectPermission.MANAGE_TASKS))):
     return execute(container, user, invoice_id, "resolve_collection_task", {**request.model_dump(mode="json"), "actor_id": user.id})
 
 
@@ -76,27 +82,27 @@ def detail(invoice_id: str, container: Container = Depends(get_container), user:
 
 
 @router.post("/invoices/{invoice_id}/promises")
-def promise(invoice_id: str, request: PromiseRequest, container: Container = Depends(get_container), user: AuthUser = Depends(finance_user)):
+def promise(invoice_id: str, request: PromiseRequest, container: Container = Depends(get_container), user: AuthUser = Depends(require_collect_permission(CollectPermission.RECORD_OUTCOME))):
     return execute(container, user, invoice_id, "record_payment_promise", {**request.model_dump(mode="json"), "actor_id": user.id})
 
 
 @router.post("/invoices/{invoice_id}/disputes")
-def dispute(invoice_id: str, request: DisputeRequest, container: Container = Depends(get_container), user: AuthUser = Depends(finance_user)):
+def dispute(invoice_id: str, request: DisputeRequest, container: Container = Depends(get_container), user: AuthUser = Depends(require_collect_permission(CollectPermission.RECORD_OUTCOME))):
     return execute(container, user, invoice_id, "create_invoice_dispute", {**request.model_dump(mode="json"), "actor_id": user.id})
 
 
 @router.post("/invoices/{invoice_id}/followups")
-def followup(invoice_id: str, request: FollowupRequest, container: Container = Depends(get_container), user: AuthUser = Depends(finance_user)):
+def followup(invoice_id: str, request: FollowupRequest, container: Container = Depends(get_container), user: AuthUser = Depends(require_collect_permission(CollectPermission.MANAGE_TASKS))):
     data = request.model_dump(mode="json")
     data["note"] = data.pop("reason")
     return execute(container, user, invoice_id, "schedule_followup", {**data, "actor_id": user.id})
 
 
 @router.post("/invoices/{invoice_id}/corrections")
-def correction(invoice_id: str, request: CorrectionRequest, container: Container = Depends(get_container), user: AuthUser = Depends(finance_user)):
+def correction(invoice_id: str, request: CorrectionRequest, container: Container = Depends(get_container), user: AuthUser = Depends(require_collect_permission(CollectPermission.MANAGE_TASKS))):
     return execute(container, user, invoice_id, "request_invoice_correction", {**request.model_dump(mode="json"), "actor_id": user.id})
 
 
 @router.post("/invoices/{invoice_id}/escalations")
-def escalation(invoice_id: str, request: DisputeRequest, container: Container = Depends(get_container), user: AuthUser = Depends(finance_user)):
+def escalation(invoice_id: str, request: DisputeRequest, container: Container = Depends(get_container), user: AuthUser = Depends(require_collect_permission(CollectPermission.MANAGE_TASKS))):
     return execute(container, user, invoice_id, "escalate_to_finance", {**request.model_dump(mode="json"), "actor_id": user.id})

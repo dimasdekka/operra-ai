@@ -6,7 +6,10 @@ from .schemas import Discovery, qualification
 
 
 class SalesRepository(SQLiteStore):
-    def initialize_sales(self) -> None:
+    def initialize_sales(self, *, seed_demo=False) -> None:
+        if seed_demo:
+            from app.config import require_demo_mode
+            require_demo_mode()
         with self._connection() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS sales_leads (
@@ -24,6 +27,8 @@ class SalesRepository(SQLiteStore):
                 );
                 CREATE INDEX IF NOT EXISTS sales_actions_lead ON sales_actions(tenant_id,lead_id);
             """)
+            if not seed_demo:
+                return
             db.executemany("""INSERT OR IGNORE INTO sales_leads
                 (tenant_id,id,company_name,contact_name,source) VALUES ('nova-tech',?,?,?,?)""", [
                 ("LEAD-301", "Pine & Paper", "Nadia Putri", "Website inquiry"),

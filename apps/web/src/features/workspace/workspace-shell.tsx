@@ -1,24 +1,25 @@
 "use client";
 
-import {
-  Buildings,
-  CaretRight,
-  List,
-  ShieldCheck,
-  SignOut,
-  SquaresFour,
-  X,
-} from "@phosphor-icons/react";
+import { Buildings } from "@phosphor-icons/react/dist/csr/Buildings";
+import { CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { List } from "@phosphor-icons/react/dist/csr/List";
+import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
+import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
+import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { DepartmentIcon } from "@/components/department-icon";
+import { OperraBrand } from "@/components/operra-brand";
 import { useAuth } from "@/features/auth/auth-provider";
 import { DEPARTMENTS, getDepartmentBySlug } from "@/lib/departments";
 import { cx } from "@/utils/cx";
 
 function getPageContext(pathname: string): { section: string; page: string } {
+  if (pathname.startsWith("/workspace/care-settings")) return { section: "Configuration", page: "Agent Settings" };
+  if (pathname.startsWith("/workspace/care-knowledge")) return { section: "Configuration", page: "Knowledge Base" };
   if (pathname.startsWith("/workspace/email")) return { section: "Communications", page: "Email Studio" };
   if (pathname.includes("/session")) {
     return { section: "Customer Service", page: "Live Care session" };
@@ -28,7 +29,7 @@ function getPageContext(pathname: string): { section: string; page: string } {
     const department = getDepartmentBySlug(slug);
     if (department) return { section: "Departments", page: department.name };
   }
-  return { section: "NovaTech", page: "Company overview" };
+  return { section: "Workspace", page: "Company overview" };
 }
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
@@ -36,8 +37,19 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, loading, error, refresh, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const menuClose = useRef<HTMLButtonElement>(null);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    if (menuOpen) menuClose.current?.focus();
+  }, [menuOpen]);
+
+  function closeNavigation() {
+    setMenuOpen(false);
+    menuToggle.current?.focus();
+  }
 
   useEffect(() => {
     if (!loading && !user && !error && !signingOut) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -61,8 +73,8 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-[var(--canvas)] text-[var(--text)]">
-        <div className="grid size-12 place-items-center rounded-xl border border-[var(--line)]">O</div>
+      <main className="operra-editorial flex min-h-dvh flex-col items-center justify-center gap-5 bg-background-full text-text-primary">
+        <OperraBrand compact markClassName="size-12" />
         <p>Opening your workspace...</p>
       </main>
     );
@@ -76,16 +88,13 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="operra-editorial min-h-dvh bg-[var(--canvas)] text-[var(--text)] lg:grid lg:grid-cols-[240px_minmax(0,1fr)] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-[var(--text)]">
-      <aside className={cx("fixed inset-y-0 left-0 z-40 flex w-60 flex-col gap-6 overflow-y-auto border-r border-[var(--line)] bg-[var(--canvas)] p-5 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0", menuOpen ? "translate-x-0" : "-translate-x-full")}>
+      <aside id="workspace-navigation" onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { event.preventDefault(); closeNavigation(); } }} className={cx("fixed inset-y-0 left-0 z-40 flex w-60 flex-col gap-6 overflow-y-auto border-r border-border-button-default bg-background-full p-5 lg:visible lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0", menuOpen ? "visible translate-x-0" : "invisible -translate-x-full")}>
         <div className="flex items-center justify-between">
-          <Link className="flex items-center gap-3 [&_small]:block [&_small]:mt-1 [&_small]:text-xs [&_small]:text-[var(--muted)]" href="/workspace" onClick={() => setMenuOpen(false)}>
-            <span className="grid size-9 place-items-center rounded-xl border border-[var(--line-strong)] text-lg" aria-hidden="true">O</span>
-            <div>
-              <span className="text-xl font-semibold lowercase tracking-tight">OPERRA</span>
-              <small>Product sandbox</small>
-            </div>
-          </Link>
-          <button className="p-2 lg:hidden" type="button" onClick={() => setMenuOpen(false)} aria-label="Close navigation">
+          <div>
+            <OperraBrand href="/workspace" markClassName="size-9" />
+            <small className="mt-1 block pl-12 text-caption-1-regular text-text-secondary">Product sandbox</small>
+          </div>
+          <button ref={menuClose} className="p-2 lg:hidden" type="button" onClick={closeNavigation} aria-label="Close navigation">
             <X size={20} weight="bold" />
           </button>
         </div>
@@ -118,11 +127,10 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               >
                 <DepartmentIcon id={department.id} size={19} />
                 <span>{department.name}</span>
-                {department.status === "active" && <span className="ml-auto text-xs text-[var(--muted)]">Testing</span>}
               </Link>
             );
           })}
-          <div className="mt-4 rounded-xl border border-[var(--line)] p-3 text-xs leading-relaxed text-[var(--muted)] [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[var(--text)]"><strong>Building step by step.</strong>Care is in testing. Collect and Sales have guided workspaces.</div>
+          <div className="mt-4 rounded-xl border border-[var(--line)] p-3 text-xs leading-relaxed text-[var(--muted)] [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[var(--text)]"><strong>Three working agents.</strong>Care, Collect, and Sales save governed work with human review where it matters.</div>
         </nav>
 
         <div className="mt-auto flex items-center gap-3 text-sm [&_span]:mt-1 [&_span]:block [&_span]:text-xs [&_span]:text-[var(--muted)]">
@@ -146,11 +154,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         {signOutError && <p role="alert">{signOutError}</p>}
       </aside>
 
-      {menuOpen && <button className="fixed inset-0 z-30 bg-[var(--canvas)]/80 lg:hidden" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <button className="fixed inset-0 z-30 bg-background-full/80 lg:hidden" tabIndex={-1} aria-hidden="true" onClick={closeNavigation} />}
 
       <div className="min-w-0">
         <header className="flex h-16 items-center gap-4 border-b border-[var(--line)] px-5 md:px-8">
-          <button className="p-2 lg:hidden" type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation">
+          <button ref={menuToggle} className="p-2 lg:hidden" type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="workspace-navigation">
             <List size={21} weight="bold" />
           </button>
           <div className="flex items-center gap-3 text-xs text-[var(--muted)] [&_strong]:font-medium [&_strong]:text-[var(--text)]">

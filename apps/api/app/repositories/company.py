@@ -264,6 +264,8 @@ class SQLiteCompanyRepository(SQLiteStore):
             )
 
     def reset_and_seed(self) -> None:
+        from app.config import require_demo_mode
+        require_demo_mode()
         self.initialize()
         with self._connection() as connection:
             for table in (

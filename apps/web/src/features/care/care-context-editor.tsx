@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SupportSchedule } from "./support-schedule";
 import { useAuth } from "@/features/auth/auth-provider";
 import { getCareContext, saveCareContext, saveCareSection, type CareContextDraft } from "@/lib/api-client";
 
@@ -19,7 +20,7 @@ const allFields = [
 
 export function CareContextEditor({ section, preview = false }: { section: "settings" | "knowledge"; preview?: boolean }) {
   const { user } = useAuth();
-  const fields = allFields.filter(([key]) => section === "knowledge" ? key === "knowledge" : key !== "knowledge");
+  const fields = allFields.filter(([key]) => section === "knowledge" ? key === "knowledge" : key !== "knowledge" && key !== "support_hours");
   const [draft, setDraft] = useState(empty);
   const [ready, setReady] = useState(preview);
   const [busy, setBusy] = useState(false);
@@ -65,6 +66,7 @@ export function CareContextEditor({ section, preview = false }: { section: "sett
     {error && <div role="alert" className="rounded-xl border border-[var(--line)] p-4">{error}{!ready && <button onClick={()=>void load()} className="ml-3 underline">Retry</button>}</div>}
     {!ready && !error && <p role="status">Loading settings…</p>}
     {ready && <form onSubmit={event=>{event.preventDefault();void save(false);}} className="space-y-5"><fieldset disabled={preview} className="space-y-5">
+      {section === "settings" && <SupportSchedule value={draft.support_hours} onChange={support_hours => setDraft(current => ({ ...current, support_hours }))} disabled={busy || preview} />}
       {fields.map(([key,label,max])=><div key={key} className="space-y-2"><label htmlFor={key} className="block text-sm">{label}</label><textarea id={key} disabled={busy} maxLength={max} rows={key==="knowledge"?10:3} value={draft[key]} onChange={event=>setDraft({...draft,[key]:event.target.value})} className="w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm outline-offset-4"/><p className="text-xs text-[var(--muted)]">{draft[key].length} / {max}</p></div>)}
       <div className="flex gap-3"><button disabled={busy} className="rounded-xl border border-[var(--line)] px-4 py-3 disabled:opacity-50">Save draft</button><button type="button" disabled={busy} onClick={()=>void save(true)} className="rounded-xl bg-[var(--text)] px-4 py-3 text-[var(--canvas)] disabled:opacity-50">{busy?"Saving…":"Publish saved context"}</button></div>
     </fieldset></form>}

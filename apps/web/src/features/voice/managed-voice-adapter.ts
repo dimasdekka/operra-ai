@@ -1,4 +1,4 @@
-export type ManagedVoiceEvent = { type: string; text?: string; name?: string; result?: Record<string, unknown> };
+export type ManagedVoiceEvent = { type: string; text?: string; delta?: string; reply_id?: string; item_id?: string; name?: string; result?: Record<string, unknown> };
 export interface ManagedVoiceHandlers {
   onState(state: "connecting" | "listening" | "speaking" | "ended"): void;
   onEvent(event: ManagedVoiceEvent): void;
@@ -20,6 +20,15 @@ export class ManagedVoiceAdapter {
   private readyTimer?: ReturnType<typeof setTimeout>;
   private microphoneMuted = false;
   private output?: GainNode;
+  private ready = false;
+
+  sendText(text: string): boolean {
+    if (!this.ready || this.disposed || this.ending || this.socket?.readyState !== WebSocket.OPEN) return false;
+    const content = text.trim();
+    if (!content || content.length > 600) return false;
+    this.socket.send(JSON.stringify({ type: "input.text", text: content }));
+    return true;
+  }
 
   setMicrophoneMuted(muted: boolean) {
     this.microphoneMuted = muted;
@@ -74,7 +83,7 @@ export class ManagedVoiceAdapter {
         if (!message || typeof message !== "object" || typeof message.type !== "string") return;
         if (this.ending && message.type !== "session.ended") return;
         if (message.type === "session.ready") {
-          clearTimeout(this.readyTimer); ready = true; handlers.onState("listening");
+          clearTimeout(this.readyTimer); ready = true; this.ready = true; handlers.onState("listening");
         } else if (message.type === "reply.started") {
           this.replyComplete = false;
         } else if (message.type === "reply.audio" && !this.ending) {

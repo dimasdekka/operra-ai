@@ -22,6 +22,9 @@ class InvoiceResult(BaseModel):
     due_date: date
     po_number: str
     status: str
+    balance_status: Literal["outstanding", "unknown"]
+    promise_status: Literal["recorded", "none", "unknown"]
+    dispute_status: Literal["under_review", "none", "unknown"]
 
 
 class ActionInput(InvoiceInput):

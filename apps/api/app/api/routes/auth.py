@@ -42,7 +42,9 @@ class DemoAccountsResponse(BaseModel):
 
 
 @router.get("/demo-accounts", response_model=DemoAccountsResponse)
-def demo_accounts() -> DemoAccountsResponse:
+def demo_accounts(container: Container = Depends(get_container)) -> DemoAccountsResponse:
+    if not container.demo_mode:
+        raise HTTPException(status_code=404, detail="Demo accounts are disabled")
     return DemoAccountsResponse(
         password=DEMO_PASSWORD,
         accounts=[
@@ -64,6 +66,8 @@ def login(
     response: Response,
     container: Container = Depends(get_container),
 ) -> AuthResponse:
+    if not container.demo_mode:
+        raise HTTPException(status_code=503, detail="Production identity provider is not configured")
     try:
         user = container.auth.authenticate(request.email, request.password)
     except AuthenticationError as exc:
@@ -74,7 +78,7 @@ def login(
         value=container.auth.issue_token(user),
         max_age=container.auth.token_ttl_seconds,
         httponly=True,
-        secure=False,
+        secure=not container.demo_mode,
         samesite="lax",
         path="/",
     )

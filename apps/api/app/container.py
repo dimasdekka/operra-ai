@@ -18,9 +18,10 @@ class Container:
     executor: ToolExecutor
     care_flow: CareFlowService
     auth: AuthService
+    demo_mode: bool = True
 
 
-def build_container(repository: SQLiteCompanyRepository, auth_secret: str) -> Container:
+def build_container(repository: SQLiteCompanyRepository, auth_secret: str, *, demo_mode: bool = True) -> Container:
     events = EventBus()
     sessions = SessionStore()
     executor = ToolExecutor(repository, events)
@@ -30,5 +31,6 @@ def build_container(repository: SQLiteCompanyRepository, auth_secret: str) -> Co
         sessions=sessions,
         executor=executor,
         care_flow=CareFlowService(executor, events, repository),
-        auth=AuthService(auth_secret),
+        auth=AuthService(auth_secret, enabled=demo_mode),
+        demo_mode=demo_mode,
     )

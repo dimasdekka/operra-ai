@@ -49,5 +49,6 @@ export function usePresenterVoice(onEvent: (event: ManagedVoiceEvent) => void) {
     const next = !speakerMuted;
     adapter.current?.setSpeakerMuted(next); setSpeakerMuted(next);
   }
-  return { state, error, active: state !== "ended", start, end, microphoneMuted, speakerMuted, toggleMicrophone, toggleSpeaker };
+  function sendText(text: string) { return adapter.current?.sendText(text) ?? false; }
+  return { state, error, active: state !== "ended", start, end, sendText, microphoneMuted, speakerMuted, toggleMicrophone, toggleSpeaker };
 }

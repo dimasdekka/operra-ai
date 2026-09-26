@@ -10,7 +10,7 @@ export async function featureRequest<T>(
       `${process.env.NEXT_PUBLIC_API_URL ?? "/api"}${path}`,
       {
         ...init,
-        credentials: "include",
+        credentials: init?.credentials ?? "include",
         cache: "no-store",
         signal: init?.signal ?? AbortSignal.timeout(timeout),
         headers: { "Content-Type": "application/json", ...init?.headers },
@@ -23,11 +23,12 @@ export async function featureRequest<T>(
   }
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
-    throw new Error(
+    const error = new Error(
       typeof payload?.detail === "string"
         ? payload.detail
         : "The request could not be completed.",
     );
+    throw Object.assign(error, { status: response.status });
   }
   return response.json() as Promise<T>;
 }

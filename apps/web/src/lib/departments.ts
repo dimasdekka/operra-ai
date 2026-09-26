@@ -52,9 +52,9 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
     shortName: "Collect",
     agent: "Operra Collect",
     description: "Discover payment blockers and turn collection calls into finance actions.",
-    status: "next",
-    metricValue: "Preview",
-    metricLabel: "Operator-assisted invoice workspace",
+    status: "active",
+    metricValue: "Working",
+    metricLabel: "Staff-reviewed invoice workflow",
     tools: ["get_invoice", "create_invoice_dispute", "record_payment_promise"],
   },
   {
@@ -76,9 +76,9 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
     shortName: "Sales",
     agent: "Operra Sales",
     description: "Capture discovery context and qualify leads for the human sales team.",
-    status: "next",
-    metricValue: "Preview",
-    metricLabel: "Human-reviewed discovery workspace",
+    status: "active",
+    metricValue: "Working",
+    metricLabel: "Human-reviewed discovery workflow",
     tools: ["get_lead", "record_discovery", "schedule_sales_call"],
   },
 ];
@@ -94,7 +94,7 @@ export function getDepartmentBySlug(slug: string): DepartmentDefinition | undefi
 }
 
 export const STATUS_LABELS: Record<DepartmentDefinition["status"], string> = {
-  active: "Testing",
+  active: "Available",
   next: "Next build",
   planned: "Planned",
 };

@@ -25,10 +25,6 @@ export function DepartmentWorkspace({ slug }: { slug: string }) {
   const { user } = useAuth();
   const department = getDepartmentBySlug(slug);
 
-  if (slug === "customer-service") {
-    return <CareWorkspace />;
-  }
-
   if (!department) {
     return (
       <main className="access-denied">
@@ -50,6 +46,7 @@ export function DepartmentWorkspace({ slug }: { slug: string }) {
     );
   }
 
+  if (slug === "customer-service") return <CareWorkspace />;
   if (slug === "finance") return <CollectWorkspace />;
   if (slug === "sales") return <SalesWorkspace />;
 

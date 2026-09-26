@@ -9,6 +9,16 @@ const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.Scri
 const { ManagedVoiceAdapter } = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputText).toString('base64')}`);
 
 let sockets, sources, stopped, states, errors, handlers;
+test('spoken words keep spaces, punctuation and contractions readable', async () => {
+  const textSource = await readFile(new URL('../src/features/demo/transcript-text.ts', import.meta.url), 'utf8');
+  const js = ts.transpileModule(textSource, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+  const { appendSpokenWord } = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+  assert.equal(['Hi,', "I'm", "Operra's", 'AI', 'guide.', "I'll", 'show', 'you.'].reduce(appendSpokenWord, ''), "Hi, I'm Operra's AI guide. I'll show you.");
+  assert.equal(['Hello', ',', 'world', '!'].reduce(appendSpokenWord, ''), 'Hello, world!');
+  assert.equal(['I', "'m", ' ready', '.'].reduce(appendSpokenWord, ''), "I'm ready.");
+  assert.equal(appendSpokenWord('Hello ', 'world'), 'Hello world');
+  assert.equal(appendSpokenWord('Hello', ''), 'Hello');
+});
 class Socket {
   static OPEN = 1;
   readyState = 1;
@@ -35,6 +45,21 @@ class Context {
   }
 }
 const stream = () => ({ getTracks: () => [{ stop() { stopped++; } }] });
+test('typed questions use the live socket without stopping microphone or playback', async () => {
+  const adapter = new ManagedVoiceAdapter();
+  try {
+    assert.equal(adapter.sendText('Hello'), false);
+    await adapter.start('ws://test', 'token', handlers);
+    sockets[0].event({ type: 'session.ready' });
+    assert.equal(adapter.sendText(' Explain Operra '), true);
+    assert.deepEqual(sockets[0].sent.at(-1), { type: 'input.text', text: 'Explain Operra' });
+    assert.equal(stopped, 0);
+    assert.equal(adapter.sendText(' '), false);
+    assert.equal(adapter.sendText('x'.repeat(601)), false);
+    adapter.end();
+    assert.equal(adapter.sendText('Hello'), false);
+  } finally { adapter.dispose(); }
+});
 beforeEach(() => {
   sockets = []; sources = []; stopped = 0; states = []; errors = [];
   globalThis.WebSocket = Socket;

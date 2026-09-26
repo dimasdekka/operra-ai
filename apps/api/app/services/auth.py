@@ -153,11 +153,17 @@ class AuthenticationError(ValueError):
 
 
 class AuthService:
-    def __init__(self, secret: str, token_ttl_seconds: int = 8 * 60 * 60):
+    def __init__(self, secret: str, token_ttl_seconds: int = 8 * 60 * 60, *, enabled: bool = True):
         self.secret = secret.encode("utf-8")
         self.token_ttl_seconds = token_ttl_seconds
+        self.enabled = enabled
+
+    def _require_enabled(self) -> None:
+        if not self.enabled:
+            raise AuthenticationError("Demo authentication is disabled")
 
     def authenticate(self, email: str, password: str) -> AuthUser:
+        self._require_enabled()
         normalized_email = email.strip().lower()
         account = DEMO_ACCOUNTS.get(normalized_email)
         supplied_hash = _password_hash(normalized_email, password)
@@ -167,6 +173,7 @@ class AuthService:
         return account.user
 
     def issue_token(self, user: AuthUser) -> str:
+        self._require_enabled()
         payload = {
             "sub": user.id,
             "exp": int(time.time()) + self.token_ttl_seconds,
@@ -181,6 +188,7 @@ class AuthService:
         return f"{encoded_payload}.{self._encode(signature)}"
 
     def verify_token(self, token: str) -> AuthUser:
+        self._require_enabled()
         try:
             encoded_payload, encoded_signature = token.split(".", maxsplit=1)
             expected_signature = hmac.new(

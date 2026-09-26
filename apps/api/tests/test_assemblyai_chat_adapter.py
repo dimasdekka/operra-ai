@@ -4,9 +4,31 @@ import pytest
 from app.integrations.assemblyai.chat import AssemblyAIChat, ChatUnavailable
 
 
+@pytest.mark.parametrize("status,message", [(401, "access was denied"), (403, "access was denied"),
+                                          (429, "usage limit"), (503, "temporarily unavailable")])
+def test_provider_failures_are_actionable_without_leaking_body(monkeypatch, status, message):
+    monkeypatch.setenv("ASSEMBLYAI_API_KEY", "private-test-key")
+    monkeypatch.setattr(httpx, "post", lambda url, **kwargs: httpx.Response(
+        status, text="private-test-key upstream diagnostic", request=httpx.Request("POST", url)))
+    with pytest.raises(ChatUnavailable, match=message) as error:
+        AssemblyAIChat().complete([], [])
+    assert "private-test-key" not in str(error.value)
+
+
+@pytest.mark.parametrize("failure,message", [(httpx.ReadTimeout, "too long"),
+                                           (httpx.ConnectError, "could not connect")])
+def test_transport_failure_is_distinct(monkeypatch, failure, message):
+    monkeypatch.setenv("ASSEMBLYAI_API_KEY", "test-key")
+    def fail(*args, **kwargs):
+        raise failure("sensitive connection details")
+    monkeypatch.setattr(httpx, "post", fail)
+    with pytest.raises(ChatUnavailable, match=message):
+        AssemblyAIChat().complete([], [])
+
+
 @pytest.mark.parametrize("provider_error,public_error", [
     ("Your account does not have access to this LLM Gateway model", "needs access"),
-    ("model qwen3.5-4b-32k-fast does not support tools", "cannot use Care tools"),
+    ("model qwen3.5-4b-32k-fast does not support tools", "cannot use business tools"),
 ])
 def test_actionable_configuration_error(monkeypatch, provider_error, public_error):
     monkeypatch.setenv("ASSEMBLYAI_API_KEY", "test-key-not-real")

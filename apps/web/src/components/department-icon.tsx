@@ -1,10 +1,8 @@
-import {
-  Briefcase,
-  CurrencyDollar,
-  Headphones,
-  ShoppingCart,
-  UsersThree,
-} from "@phosphor-icons/react";
+import { Briefcase } from "@phosphor-icons/react/dist/csr/Briefcase";
+import { CurrencyDollar } from "@phosphor-icons/react/dist/csr/CurrencyDollar";
+import { Headphones } from "@phosphor-icons/react/dist/csr/Headphones";
+import { ShoppingCart } from "@phosphor-icons/react/dist/csr/ShoppingCart";
+import { UsersThree } from "@phosphor-icons/react/dist/csr/UsersThree";
 import type { DepartmentId } from "@operra/contracts";
 
 export function DepartmentIcon({

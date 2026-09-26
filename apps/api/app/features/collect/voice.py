@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket
 from pydantic import BaseModel, ConfigDict
 from websockets.asyncio.client import connect
 
-from app.api.dependencies import require_department
+from app.features.collect.permissions import CollectPermission, has_collect_permission, require_collect_permission
 from app.config import Settings
 from app.features.care.voice import function
 from app.features.collect.voice_tools import CollectVoiceTools
@@ -17,7 +17,7 @@ from app.tools.executor import ToolExecutionError
 from app.integrations.assemblyai.staff_voice import run_staff_voice
 
 router = APIRouter(prefix="/v1/collect", tags=["collect-voice"])
-finance_user = require_department("finance")
+finance_user = require_collect_permission(CollectPermission.RECORD_OUTCOME)
 
 
 class StartRequest(BaseModel):
@@ -44,7 +44,7 @@ def owned(app, session_id, user):
     session = app.state.collect_voice_sessions.get(session_id)
     if not session or session.expires <= time.monotonic():
         raise HTTPException(404, "Voice session expired. Start a new session.")
-    if session.bridge.user.id != user.id or session.bridge.user.company_id != user.company_id or "finance" not in user.departments:
+    if session.bridge.user.id != user.id or session.bridge.user.company_id != user.company_id or not has_collect_permission(user, CollectPermission.RECORD_OUTCOME):
         raise HTTPException(403, "This voice session belongs to another employee.")
     return session
 

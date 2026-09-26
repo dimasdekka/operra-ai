@@ -9,13 +9,14 @@ from uuid import uuid4
 from app.domain.models import ToolExecutionRecord
 from app.events.bus import ActivityEvent
 from app.features.collect.repository import CollectRepository
+from app.features.collect.permissions import CollectPermission, has_collect_permission
 from app.features.collect.tools import PromiseInput
 from app.tools.models import ToolCallRequest
 
 
 class CollectVoiceTools:
     def __init__(self, container, user, invoice_id: str):
-        if "finance" not in user.departments:
+        if not has_collect_permission(user, CollectPermission.RECORD_OUTCOME):
             raise PermissionError("Finance access required")
         self.container = container
         self.user = user
@@ -104,7 +105,7 @@ class CollectVoiceTools:
 
     def confirm(self, user, proposal_id: str) -> dict:
         """Application-only approval, never registered as an AI tool."""
-        if user.id != self.user.id or user.company_id != self.user.company_id or "finance" not in user.departments:
+        if user.id != self.user.id or user.company_id != self.user.company_id or not has_collect_permission(user, CollectPermission.RECORD_OUTCOME):
             raise PermissionError("Only the originating Finance employee can confirm")
         if not self.pending or proposal_id != self.pending["request_id"]:
             raise ValueError("Proposal is missing or has been replaced; review the current proposal")

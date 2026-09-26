@@ -1,5 +1,31 @@
 # Operra Collect — second slice
 
+## Operational roadmap (24 September 2026)
+
+Execution order and current status: [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md).
+Latest backend evidence and remaining checklist: [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md).
+Historical baseline/browser evidence: [M0_EXECUTION_REPORT.md](M0_EXECUTION_REPORT.md).
+See [PRODUCT_WORKFLOWS.md](PRODUCT_WORKFLOWS.md) for the complete target customer/staff
+journeys, lifecycle migration, data/API contracts, delivery and payment boundaries,
+implementation order, and acceptance gates. Those future workflows are not yet
+implemented by this slice.
+
+The invoice-scoped `/collect` portal is implemented for demo use: customer
+submissions, receipt/history, staff review/reply and link revocation persist in
+SQLite. Dispute submission → Finance reply → customer history and link revocation
+have been exercised in the browser with synthetic data. A bearer link is not
+verified billing identity. Payment claims never reduce the invoice balance.
+Reopening a reviewed outcome resumes collection; it does not correct an invoice.
+
+The staff workspace now includes an open-task queue across invoices, backed by
+GET `/v1/collect/tasks`. It includes follow-ups, corrections and escalations that
+have no resolution in the same tenant and invoice. Follow-ups are ordered by due
+date; each entry opens the matching invoice's Tasks tab. Loading and failed loads
+are distinct from an empty queue. Task closure remains a handling record, not an
+invoice correction or payment. Assignment, filtering and pagination remain future
+work. Queue tests cover response shape, tenant isolation, persistence, ordering,
+authentication, and single route registration.
+
 The user approved starting Collect while independently testing Care. This supersedes
 the earlier Care-only implementation order, but does not authorize the other agents.
 
@@ -21,11 +47,26 @@ Six tools use the shared executor, permissions, audit log and event bus:
 - `request_invoice_correction`
 - `escalate_to_finance`
 
-Collect has its own SQLite tables in the existing database. Startup creates and
-seeds them idempotently without resetting Care. There is no new service or database.
+Collect has its own SQLite tables in the existing database. Startup initializes
+and migrates schemas; explicit demo provisioning into a new database supplies sample records.
+Existing databases are never auto-seeded or reset. There is no new service or database.
+Collect schema uses immutable versioned migrations. As of 26 September, v3
+backfills separate promise/dispute records after a locked history check, while
+preserving invoice/action rows and their ordering. Staff and portal writes maintain
+the lifecycle records transactionally; startup rejects history/storage drift.
+Migration v4 now reads active lifecycle records for staff list/detail, task snapshots,
+and customer invoice views, preserving API shape and balances. Legacy status remains
+a written compatibility/consistency field. The two-party dispute/reply/reopen browser
+flow passed on a fresh synthetic v4 database. Payment ledger and complete
+amendment/resolution lifecycles remain pending. Back up existing databases before
+startup; see OP-04b in the execution plan for migration and recovery boundaries.
 Care's activity stream excludes Collect events so support-only roles do not receive
-Finance action data. HTTP access requires Finance permission and scopes tenant and
-actor IDs from the authenticated user, never from the browser.
+Finance action data. Staff HTTP access requires explicit read/outcome/reopen/task/
+access-management/customer-review capabilities; Finance Manager or Executive must
+also have the Finance department and nonempty user/company identity. Voice checks
+the outcome capability and session ownership. Tenant and actor IDs come from the
+authenticated user, never from the browser. This policy is not persistent company
+membership or production authentication. Latest backend suite: 393 passed.
 
 ## Business rules
 

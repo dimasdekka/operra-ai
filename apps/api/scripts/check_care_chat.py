@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.main import create_app
+from app.seed_demo import seed_demo_database
 
 
 def main():
@@ -29,7 +30,7 @@ def main():
 
 def run_check():
     with TemporaryDirectory(prefix="operra-chat-check-") as directory:
-        with TestClient(create_app(Path(directory) / "test.db")) as client:
+        with TestClient(create_app(seed_demo_database(Path(directory) / "test.db"))) as client:
             session = client.post("/v1/public/care/novatech/sessions", json={"channel": "chat"}).json()
             url = f"/v1/public/care/novatech/sessions/{session['session_id']}"
             headers = {"X-Care-Session-Token": session["access_token"]}

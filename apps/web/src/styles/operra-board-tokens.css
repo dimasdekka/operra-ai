@@ -9,6 +9,9 @@
   --color-background-primary-active: var(--surface-soft);
   --color-background-primary-disabled: var(--surface);
   --color-background-secondary-default: var(--canvas);
+  --color-background-secondary-hover: var(--surface-soft);
+  --color-background-full: var(--canvas);
+  --color-text-placeholder: var(--subtle);
   --color-background-tertiary-default: var(--surface-raised);
   --color-background-tertiary-error: var(--surface-soft);
   --color-border-button-default: var(--line);
@@ -17,7 +20,7 @@
   --color-border-focus-ring: var(--accent);
   --color-separator-border: var(--line);
   --color-foreground-icon-tertiary: var(--muted);
-  --color-foreground-icon-error: var(--accent);
+  --color-foreground-icon-error: var(--danger);
   --color-input-disabled-background: var(--surface);
   --color-input-disabled-foreground: var(--subtle);
   --color-input-disabled-text: var(--subtle);

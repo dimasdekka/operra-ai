@@ -9,11 +9,14 @@ export interface Invoice {
   due_date: string;
   po_number: string;
   status: "overdue" | "promised" | "disputed";
+  balance_status: "outstanding" | "unknown";
+  promise_status: "recorded" | "none" | "unknown";
+  dispute_status: "under_review" | "none" | "unknown";
 }
 
 export interface CollectionAction {
   id: string;
-  kind: "promise" | "dispute" | "followup" | "correction" | "escalation" | "task_resolution";
+  kind: "promise" | "dispute" | "followup" | "correction" | "escalation" | "task_resolution" | "outcome_review" | "customer_review";
   actor_id: string;
   created_at: string;
   payload: {
@@ -33,10 +36,16 @@ export interface InvoiceDetail {
   actions: CollectionAction[];
 }
 
+export interface CollectionTask {
+  task: CollectionAction;
+  invoice: Invoice;
+}
+
 const request = <T>(path: string, init?: RequestInit) =>
   featureRequest<T>(`/v1/collect${path}`, init);
 
 export const listInvoices = () => request<Invoice[]>("/invoices");
+export const listTasks = () => request<CollectionTask[]>("/tasks");
 export const getInvoice = (id: string) =>
   request<InvoiceDetail>(`/invoices/${encodeURIComponent(id)}`);
 export const resolveTask = (id: string, body: object) =>

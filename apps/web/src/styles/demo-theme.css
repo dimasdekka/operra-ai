@@ -7,7 +7,7 @@
 }
 .operra-demo-light {
   color-scheme: light;
-  --canvas: #aaa9a7;
+  --canvas: #f3f2ef;
   --surface: #ffffff;
   --surface-raised: #e6e5e8;
   --surface-soft: #dfe5df;
@@ -20,8 +20,13 @@
   --danger: #a52d35;
   --ribbon-blue: #5faaff;
   --ribbon-gold: #ffe49a;
+  --gradient-button-primary-default: linear-gradient(var(--text), var(--text));
+  --gradient-button-primary-hover: linear-gradient(var(--muted), var(--muted));
+  --gradient-button-primary-active: linear-gradient(var(--text), var(--text));
+  --color-button-ghost-foreground: var(--text);
+  --color-button-ghost-hover: var(--surface-raised);
 }
-.demo-backdrop { background: var(--canvas); }
+.demo-backdrop { background: #aaa9a7; }
 .demo-entry-title { font-size: 36px; line-height: 1.15; font-weight: 600; letter-spacing: -0.035em; }
 .operra-demo-light .demo-start { background: var(--text); color: var(--surface); }
 .operra-demo-light .demo-start:hover { opacity: 0.85; }

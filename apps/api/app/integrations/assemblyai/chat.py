@@ -26,13 +26,19 @@ class AssemblyAIChat:
                 timeout=30,
             )
             if not response.is_success:
-                logger.warning("Care LLM provider HTTP %s", response.status_code)
+                logger.warning("LLM provider HTTP %s", response.status_code)
+                if response.status_code in {401, 403}:
+                    raise ChatUnavailable("AI access was denied. Ask the workspace administrator to check the provider key and model access.")
+                if response.status_code == 429:
+                    raise ChatUnavailable("The AI service has reached its usage limit. Please try again later or ask the workspace administrator to check provider usage.")
+                if response.status_code >= 500:
+                    raise ChatUnavailable("The AI provider is temporarily unavailable. Check the activity history before retrying.")
                 if response.status_code == 400:
                     errors = str(response.json().get("metadata", {}).get("errors", []))
                     if "does not have access" in errors:
                         raise ChatUnavailable("AI chat needs access to a tool-capable AssemblyAI model. Please contact the workspace administrator.")
                     if "does not support tools" in errors:
-                        raise ChatUnavailable("The configured AI model cannot use Care tools. Please contact the workspace administrator.")
+                        raise ChatUnavailable("The configured AI model cannot use business tools. Please contact the workspace administrator.")
             response.raise_for_status()
             body = response.json()
             logger.info("LLM completion model=%s request_id=%s", model or settings.assemblyai_chat_model,
@@ -66,6 +72,10 @@ class AssemblyAIChat:
             if not calls and not content:
                 raise ValueError("Empty completion")
             return {"role": "assistant", "content": content or None, **({"tool_calls": calls} if calls else {})}
+        except httpx.TimeoutException:
+            raise ChatUnavailable("The AI service took too long to respond. Please retry or continue entering details manually.") from None
+        except httpx.TransportError:
+            raise ChatUnavailable("The server could not connect to the AI provider. Please retry or ask the workspace administrator to check the connection.") from None
         except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
-            logger.warning("Care LLM unavailable: %s", type(exc).__name__)
-            raise ChatUnavailable("Care could not reach its AI service. Please try again shortly.") from None
+            logger.warning("LLM unavailable: %s", type(exc).__name__)
+            raise ChatUnavailable("The AI service could not complete this request. Please retry or continue manually.") from None
