@@ -1,153 +1,57 @@
-# Operra
+# Operra AI
 
-**Mulai di sini:** [status dan pekerjaan berikutnya](docs/PROJECT_EXECUTION_PLAN.md#mulai-dari-sini--status-dan-urutan-baca).
-Bukti backend terbaru (437 passed) dan checklist tersisa ada di [rencana utama](docs/PROJECT_EXECUTION_PLAN.md);
-[laporan M0](docs/M0_EXECUTION_REPORT.md) menyimpan bukti baseline/browser historis.
-Dokumen fitur/desain lainnya adalah referensi; tidak semuanya merupakan pekerjaan yang belum selesai.
+A governed AI workforce prototype for customer support, collections and sales.
+Operra connects customer conversations to scoped business tools, saved records
+and staff review using AssemblyAI Voice Agent API and LLM Gateway.
 
-Build produksi terbaru lulus setelah optimasi impor ikon Phosphor (29 September):
-validasi tipe dan 13 halaman statis selesai. Batas pengujian dan backlog tetap ada
-di rencana utama; build lulus bukan tanda siap produksi.
+## Current scope
 
-> **Execution update (persistent staff memberships, after Collect v4):**
-> [Current plan](docs/PROJECT_EXECUTION_PLAN.md). API startup runs versioned migrations and consistency checks;
-> it no longer resets Care data or inserts demo invoices/leads. Existing databases
-> retain invoice/action history; v3 backfills separate promise/dispute records.
-> Back up existing databases and inspect a copy before startup; ambiguous history
-> or lifecycle drift stops initialization without automatic repair. API/UI reads
-> now use active lifecycle records through v4; the legacy status remains a written
-> compatibility/consistency field. Payment ledger and production access are pending.
-> Staff Collect HTTP/voice entry points now enforce explicit action capabilities;
-> staff sessions now persist in SQLite and logout revokes the current session.
-> Auth schema v2 adds memberships and Executive-only list/disable/enable APIs;
-> disabling a member revokes all their sessions atomically. Upgrading from auth v1
-> requires login again; back up the database first. Memberships register on successful
-> demo login, never at startup. Executive Members UI now supports search, reviewed
-> disable/enable and stale-change recovery. Invites and production identity remain
-> pending; already-open voice/event connections are not forcibly closed.
-> For a **new** local demo database, run from `apps/api`:
-> `..\..\.venv\Scripts\python.exe -m app.seed_demo --database operra.db`.
-> Existing paths are refused, never overwritten. Point `OPERRA_DATABASE_PATH`
-> at the newly created file if using another name; do not delete your existing
-> database to run this command. `OPERRA_MODE=demo` remains the local default.
-> `OPERRA_MODE=production` is a fail-closed boundary, **not a ready production
-> release**: demo login/public flows are disabled until real identity is implemented.
+- **Care:** public customer entry, customer matching, conversations, support tools
+  and a staff inbox.
+- **Collect:** private invoice links, customer promises and issues, Finance review,
+  replies, lifecycle records and staff-owned tasks.
+- **Sales:** lead discovery, optional AI drafts, staff review and internal follow-up
+  records.
+- **Company controls:** published Knowledge Base context, agent settings,
+  department permissions, persisted staff sessions and Executive member review.
 
-> **Konteks historis / AI handoff (11 September 2026):**
-> [`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md) menyimpan riwayat teknis. Untuk status
-> terkini, gunakan rencana dan laporan di atas. Bagian lama di bawah
-> masih memuat target awal dan klaim status yang sudah tertinggal. Saat ini Care,
-> Collect dan Sales dikembangkan bertahap; Collect/Sales belum voice end-to-end.
-> Database aktual adalah SQLite. “Complete Care MVP” di bawah bukan bukti
-> penerimaan live microphone atau kesiapan produksi.
+This is a local prototype with synthetic demo data, not a production release.
+Recruit and Procure are future scope, not implemented agents.
 
-**One AI workforce. Every department.**
+## Important boundaries
 
-Operra is a company-wide AI workforce platform built for the AssemblyAI Voice Agent Hackathon. Instead of isolated AI assistants, Operra gives each business function a specialized voice agent connected through a shared operating layer, tool registry, permissions, approvals, and audit logs.
+- Real microphone conversations and full business-tool acceptance still need
+  verification. Mocked tests do not prove live provider readiness.
+- The latest recorded Open Demo text guide and Care refund lookup encountered
+  AI-provider access failures. Those failures are shown, not replaced with fake success.
+- A Collect payment promise is not a payment. Recording or accepting one does not
+  reduce the outstanding invoice balance.
+- Outgoing phone calls, automatic email delivery, CRM, external calendar bookings
+  and payment reconciliation are not connected.
+- Demo login and customer matching are not production identity verification.
+  Production mode refuses demo access until real identity integration exists.
+- Member disable revokes persisted sessions but does not forcibly close every
+  already-open voice or event connection.
 
-## Hackathon Mission
-
-Build the clearest possible demonstration of:
-
-> **Speech → Understanding → Business Action**
-
-The MVP should prove that specialized voice agents can handle real business workflows while humans remain in control of important decisions.
-
-## MVP Agents
-
-### Tier 1 — Must be excellent
-- **Operra Care** — customer service voice agent
-- **Operra Recruit** — first-round candidate interview agent
-- **Operra Collect** — accounts receivable collection agent
-
-### Tier 2 — Functional showcase
-- **Operra Procure** — procurement request + approval workflow
-- **Operra Sales** — sales lead qualification
-
-## Core Differentiator
-
-Do **not** build five unrelated chatbots.
-
-Operra is one AI workforce with:
-- specialized agent roles
-- shared company data
-- tool calling
-- cross-department workflows
-- human approval gates
-- auditability
-- live operational dashboard
-
-## Recommended Stack
-
-- **Frontend:** Next.js + TypeScript + Tailwind + shadcn/ui
-- **Backend:** FastAPI + Python
-- **Voice:** AssemblyAI Voice Agent API
-- **Database:** PostgreSQL (Supabase or Neon)
-- **Realtime UI:** WebSocket or Server-Sent Events
-- **Telephony:** Twilio (optional until browser demo is stable)
-- **Hosting:** Vercel + Railway/Render
-
-## Development Rule
-
-Before implementing any feature, ask:
-
-1. Does this visibly demonstrate AssemblyAI?
-2. Does this create a real business action?
-3. Can a judge understand the value in under 10 seconds?
-4. Can we demo it reliably?
-
-If the answer is no, it is probably out of scope.
-
-## Docs
-
-- [`docs/PRD.md`](docs/PRD.md) — product requirements and MVP scope
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system design and technical boundaries
-- [`docs/DEMO_FLOW.md`](docs/DEMO_FLOW.md) — winning demo sequence
-- [`docs/HACKATHON_NOTES.md`](docs/HACKATHON_NOTES.md) — judging strategy, scope rules, and execution priorities
-
-## First Build Target
-
-Start with one vertical slice only:
+## Repository structure
 
 ```text
-Customer speaks
-  → AssemblyAI Voice Agent
-  → Operra Care
-  → get_order()
-  → get_refund_status()
-  → tool result
-  → spoken response
-  → dashboard activity update
+apps/web/            Next.js website, customer portals and staff workspaces
+apps/api/            FastAPI business tools, permissions and SQLite storage
+packages/contracts/  Shared TypeScript contracts
+scripts/             Local development launcher and port checks
+docs/                Product workflows, architecture and verification records
 ```
 
-Do not start multi-agent orchestration until this works end-to-end.
+Video production, submission covers, slide decks, local AI tooling, graph exports,
+databases and generated build metadata are intentionally excluded from Git.
+They are not required to install, test or run the application.
 
-## Run the Complete Care MVP
+## Local setup
 
-The repository currently implements the complete Operra Care hackathon slice.
-It uses deterministic, tenant-scoped NovaTech data and a browser voice fallback
-while the hackathon AssemblyAI access is unavailable.
+Requirements: Node.js 20.20.2 (see [.nvmrc](.nvmrc)), pnpm 10.15.1 and Python 3.12+.
 
-The working Care experience now includes:
-
-- a standalone customer channel at `http://localhost:3000/care/novatech`
-- an embeddable client-app surface at `http://localhost:3000/embed/care/novatech`
-- instant end-customer entry with no account or login form
-- conversational customer matching from full name plus email or order number
-- chat and browser voice entry through one Care core
-- `verify_customer`, `get_customer`, `get_order`, `get_refund_status`,
-  `create_ticket`, and `escalate_to_human`
-- tenant-owned conversations, support cases, and complete tool audit logs
-- serious-issue detection and a live real-agent handoff queue
-- customer-visible confirmation when a NovaTech operator accepts the handoff
-
-Requirements:
-
-- Node.js 20.20.2 (see `.nvmrc`)
-- pnpm 10
-- Python 3.12 or newer
-
-Install dependencies from the repository root:
+From the repository root:
 
 ```powershell
 python -m venv .venv
@@ -155,58 +59,86 @@ python -m venv .venv
 pnpm install
 ```
 
-Start both the API and dashboard from the repository root:
+Configuration templates are [apps/api/.env.example](apps/api/.env.example) and
+[apps/web/.env.example](apps/web/.env.example). Keep provider credentials on the
+server. Do not commit private environment files.
+
+### Create a new synthetic demo database
+
+Seeding is explicit. Startup does not reset or populate an existing database.
+
+```powershell
+cd apps/api
+..\..\.venv\Scripts\python.exe -m app.seed_demo --database operra.db
+cd ../..
+```
+
+The seed command refuses an existing target. If you already have data, back it up
+and inspect it before startup. Do not delete an existing database to run the seed
+command. Use a different new database path and set `OPERRA_DATABASE_PATH` when needed.
+
+### Start the application
 
 ```powershell
 pnpm dev
 ```
 
-This starts the API on port 8000 and the web app on port 3000. Both are required for login.
-Alternatively, start them separately as shown below.
+The launcher checks that API port 8000 and web port 3000 are available, then starts
+both services. It refuses occupied ports instead of silently choosing another
+origin. Open `http://localhost:3000/login`.
 
-Start the API:
+Separate launch commands:
 
 ```powershell
+# Terminal 1
 cd apps/api
 ..\..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
-```
 
-Start the dashboard in a second terminal:
-
-```powershell
+# Terminal 2, from repository root
 pnpm dev:web
 ```
 
-Open `http://localhost:3000/login`. Use your seeded email and password `operra-demo`,
-or expand **Try a demo account**, select an account to fill the form, and click **Sign in**.
-Department users land in their assigned workspace; executives land in the overview.
-Requested department URLs are restored only when the signed-in account has access.
-The current authentication is a local demo, not production account provisioning.
+### Demo access
 
-Demo accounts:
+Use **Try a demo account** on the login screen. The seeded password is
+`operra-demo`; this is deliberately local demo authentication.
 
-- `anika@novatech.demo` sees the company overview and all department workspaces.
-- `raka@novatech.demo` sees Customer Service and can run the live Operra Care slice.
-- `sinta@novatech.demo`, `dimas@novatech.demo`, `laila@novatech.demo`, and
-  `arman@novatech.demo` see only their assigned department workspace.
+- `anika@novatech.demo`: Executive overview and department workspaces.
+- `raka@novatech.demo`: Customer Service.
+- `dimas@novatech.demo`: Finance.
+- `arman@novatech.demo`: Sales.
 
-Only Operra Care is implemented. The other workspaces communicate the product
-architecture and role model, but their tools and actions remain intentionally
-disabled. In Customer Service, open the public customer portal to run either
-the deterministic refund resolution or serious-issue handoff. The operator
-workspace updates live and can accept or resolve the handoff.
+The customer Care portal is `/care/novatech`, with an embeddable version at
+`/embed/care/novatech`. Collect customer access uses the temporary invoice link
+created by authorized staff.
 
-The public customer flow starts immediately. Operra Care first asks for
-`Maya Pranoto`, then accepts either `maya.pranoto@example.com` or `ORD-4821`
-to match the seeded NovaTech customer record. No password, verification code,
-or Operra customer account is required.
-
-Run verification:
+## Verification
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest apps/api
+pnpm test:web
 pnpm typecheck
 pnpm build:web
+node --test scripts/dev-ports.test.mjs
 ```
-#   o p e r r a - a i  
- 
+
+Use the execution plan for dated test results and remaining acceptance work.
+Provider probes are separate from local tests and can send synthetic data externally.
+
+## Documentation
+
+Start with [Project execution plan](docs/PROJECT_EXECUTION_PLAN.md).
+It distinguishes completed implementation, local checks, browser evidence and
+pending production work.
+
+- [Product workflows](docs/PRODUCT_WORKFLOWS.md): customer and staff responsibilities.
+- [Architecture](docs/ARCHITECTURE.md): system boundaries.
+- [AssemblyAI voice integration](docs/ASSEMBLYAI_VOICE_INTEGRATION.md): transport and verification limits.
+- [Collect slice](docs/COLLECT_SLICE.md): invoice workflow and payment boundaries.
+- [Sales slice](docs/SALES_SLICE.md): discovery, review and internal follow-up.
+- [Email Studio](docs/EMAIL_STUDIO.md): drafting and delivery boundaries.
+- [M0 execution report](docs/M0_EXECUTION_REPORT.md): historical acceptance evidence.
+- [AI handoff](docs/AI_HANDOFF.md): technical context and historical implementation notes.
+
+Older planning documents describe product intent, not proof that every proposed
+feature is implemented or production-ready.

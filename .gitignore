@@ -10,6 +10,8 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
+.env.*
+!.env.example
 apps/api/operra.db
 apps/api/*.db-shm
 apps/api/*.db-wal
@@ -21,3 +23,14 @@ apps/api/*.db-wal
 graphify-out/
 *.tsbuildinfo
 .codex/
+
+# Local presentation/video production is not part of the application repository.
+/video-demo/
+/submission-assets/
+/.mcp.json
+
+# Generated Python packaging metadata and local databases.
+*.egg-info/
+*.db
+*.db-shm
+*.db-wal

@@ -1,126 +1,32 @@
 # Operra — handoff lengkap untuk AI berikutnya
 
-Delivery cleanup: only the final clean-edges full-length MP4 is retained.
-Obsolete renders/previews, raw frame dumps, unused capture assets and inactive
-recreated scene code were removed. All inputs used by the active Remotion
-composition remain. Earlier statements that old MP4s are retained are historical.
-User requested recommitting without video: final MP4, delivery outputs, motion
-clips, cached voice and ambient audio remain local and are excluded from Git.
-Source and lightweight UI captures remain versioned. Local tooling, graph
-exports, demo databases and compiler caches are also ignored.
+## Repository scope — 30 September 2026
 
-Latest delivery supersedes the scrollbar-only version below:
-`video-demo/out/operra-ai-jury-demo-clean-edges.mp4`. Oversized landing cleanup
-no longer cuts the chat input. Intro/outro were rerendered; audio and middle
-content remain unchanged. 1080p30, exactly 480-second video, full decode passed;
-final opening/closing frames visually checked. Source regression check added.
-QA: `video-demo/out/clean-edges-final-qa.json`.
+GitHub contains the application, contracts, development scripts, tests and project
+documentation only. Video production and submission assets are local-only and
+ignored. Temporary screenshots, generated Python package metadata and personal
+tooling configuration are not application inputs and are no longer tracked.
+Previous file versions remain recoverable from Git history.
 
-Latest video delivery: `video-demo/out/operra-ai-jury-demo-no-scrollbar.mp4`.
-Captured right-side scrollbar is hidden via a narrow video edge cleanup, also
-present in Remotion source. Actual website scrolling/CSS, UI content, framing
-and audio are unchanged. H.264 1080p30, 480-second video, full decode passed.
-QA report: `video-demo/out/no-scrollbar-final-qa.json`. Earlier outputs retained.
+## Latest application UI and workflow evidence
 
-## Latest video refresh — 30 September 2026
+Structural card outlines use 1px borders with contrasting surfaces and layered
+shadows. Overview panels, Care inbox, configuration forms, member cards, Collect
+detail/customer replies and Sales follow-up records remain visually separated.
+Inset wells separate nested reviews without stacking heavy panel shadows.
+The website hides visible scrollbars without disabling scrolling.
 
-The user reopened a usable browser tab. The old URL-policy capture blocker below
-is historical. All active captures now use the actual latest 1px card UI at a
-1600×900 viewport. Browser motion, native dimensions and five revised AssemblyAI
-English narration segments were refreshed. Care/Collect visual stills were
-reviewed; all 32 scene stills rendered successfully. No zoom/enlargement returns.
+Latest local browser observations used synthetic company/customer data:
+- Collect's USD 1,000 customer commitment was accepted and received a Finance reply.
+  The outstanding invoice balance stayed USD 14,800. This was not a payment.
+- Sales discovery and follow-up are saved internal records, not external outreach.
+- Open Demo text guide and Care refund lookup encountered AI-provider access
+  failures. Do not infer successful lookup from a saved customer question.
+- Browser microphone and full real-provider business-tool acceptance still need
+  verification.
 
-New output: `video-demo/out/operra-ai-jury-demo-refreshed.mp4`.
-Render completed. Final MP4 is H.264 1920×1080, 30fps, exactly 480 seconds
-of video (480.064-second AAC/container padding), 49,542,918 bytes. Full decode
-passed. Final encoded Care, Collect and Sales proof frames were visually checked.
-Metadata/hash/proof timestamps: `video-demo/out/refreshed-final-qa.json`.
-Narration/source integrity, video typecheck and audio QA passed (32 non-silent
-clips, zero clipped samples). Timeline is 480 seconds at 30fps.
-
-Current capture limitations: Open Demo text guide cannot reach its AI provider;
-Care refund lookup is temporarily unavailable. The refreshed narration explicitly
-states these limitations instead of simulating success. Collect's synthetic
-customer commitment was accepted through the real portal/staff UI; balance stays
-USD 14,800. Sales follow-up remains a saved record, not external outreach.
-See `video-demo/PRODUCTION.md` for current and historical production details.
-
-## Internal workflow card separation — 30 September 2026, latest
-
-Latest user adjustment: reduce structural card outlines from 2px to 1px across
-explicit panels, shared rounded panels and legacy console cards. Keep shadows,
-surface colors, contrast tokens, inset wells and control/focus styling unchanged.
-The 2px descriptions below are historical; new video captures must use 1px cards.
-
-Further card audit: stronger light outline token (#788571, at least 3:1 against
-white), stronger layered panel shadows in both palettes, 2px structural borders.
-Overview department panels, Care inbox, configuration form and member cards now
-use explicit solid surfaces too. Collect task cards, Sales follow-up and member
-history use inset wells instead of stacking heavy shadows inside another card.
-Alerts and interaction controls are excluded from structural-card treatment.
-Final web typecheck and all 16 tests pass; scoped diff whitespace check passes.
-Graphify code update completed (2552 nodes, 5928 edges); community names were
-partially regenerated from hubs, not re-labeled by an LLM.
-User requested the eight-minute video be remade using these changes. Recapture
-is still blocked by the existing in-app browser error page/URL policy; do not
-render old footage and claim it includes current styles. Local servers restarted
-at web port 3004 and API port 8004 against the isolated video demo database.
-
-User requested clearer cards inside the actual project, specifically Collect's
-Customer responses. Explicit solid `operra-panel` surfaces now use 2px semantic
-borders and layered shadows. Customer reviews sit on a contrasting review lane;
-saved replies use a separate inset surface, and Accepted/Declined have semantic
-status badges. Collect queue/invoice/detail, Sales list/detail and customer portal
-panels share the treatment. Customer request-history items are individually separated.
-Business actions, permissions and payment balances are unchanged.
-Web typecheck and 15 tests pass (including three source/CSS regression tests).
-`graphify update .` completed. Live browser visual QA and refreshed video captures
-remain pending; the interim clean MP4 does not contain these latest internal styles.
-Current video output is `video-demo/out/operra-ai-jury-demo-clean.mp4`; older output
-claims below are historical. See `video-demo/PRODUCTION.md` for verification limits.
-
-## Video demo — 30 September 2026
-
-**Revisi presentasi juri aktif:** user menolak format slideshow/capture berkedip.
-Target terbaru `video-demo/out/operra-ai-jury-demo.mp4`: bingkai macOS hampir penuh
-layar, tanpa gap pillarbox/label provenance bawah; transisi overlap 18 frame,
-camera/pan halus, serta clip capture UI asli untuk aurora landing, chat guide,
-jawaban guide Collect dan pengetikan Knowledge Base. Ini capture pendek yang
-diedit/diinterpolasi, bukan klaim rekaman kontinu 8 menit. Narasi tetap AssemblyAI
-Inggris 480 detik, dijadwalkan terpisah agar overlap visual tidak menggeser suara.
-Care masih gagal akses model seperti sebelumnya; tidak ada outcome yang dipalsukan.
-`video-demo/out/jury-motion-preview.mp4` hanya preview bergerak 12 detik.
-**Revisi juri selesai:** `operra-ai-jury-demo.mp4` 164.552.543 byte, H.264 1080p30,
-video tepat 480 detik, AAC stereo 48kHz (padding container 64ms). Typecheck,
-narasi/timeline, source UI asli, kompensasi 31 transisi overlap, dan decode MP4 penuh
-lulus. Frame MP4 final 00:36/05:46 diperiksa. Ini file terbaru yang harus diberikan,
-bukan versi slideshow `operra-ai-real-project-demo.mp4`. Tidak ada push/deployment.
-
-**Revisi UI asli:** user menolak video lama karena layar dibuat ulang. Composition
-aktif sekarang memakai capture browser aplikasi Next.js asli melalui
-`video-demo/src/realShots.ts`, tanpa fallback UI rekaan. Target baru:
-`video-demo/out/operra-ai-real-project-demo.mp4`. Jangan kirim MP4 lama di bawah.
-Narasi AssemblyAI Inggris sudah disesuaikan (1.232 kata, tepat 480 detik).
-Collect terbukti lewat UI customer → review staff → Accepted kembali di portal;
-saldo tetap USD 14.800. Care berhasil identifikasi dan menyimpan pertanyaan ke
-inbox, tetapi refund lookup gagal karena akses model business tools ditolak akun
-AssemblyAI. Video mengungkapkan batas ini, bukan memalsukan refund/handoff sukses.
-Capture memakai DB sintetis terisolasi; tidak mengubah subscription atau production.
-Status render/QA revisi dicatat di `video-demo/PRODUCTION.md`.
-**Revisi selesai:** MP4 baru 58.164.074 byte, H.264 1080p30, tepat 480 detik video
-(container 480,064 detik karena padding AAC). Semua 32 scene capture asli ditinjau;
-typecheck, timeline/narasi, audio PCM dan decode MP4 penuh lulus. Subtitle tetap
-estimasi waktu. Tidak ada push/deployment. Versi lama tetap artefak historis ditolak.
-
-Video 8 menit selesai di `video-demo/out/operra-ai-hackathon-demo.mp4`:
-H.264 1080p30, audio Inggris AssemblyAI, 32 scene dari landing/Open Demo hingga
-Care, Collect, Sales dan akses anggota. Sumber dan batas bukti ada di
-[`video-demo/PRODUCTION.md`](../video-demo/PRODUCTION.md). Ini walkthrough UI
-animasi berbasis data sintetis, bukan rekaman layar mentah. Collect/Sales memakai
-bukti API lokal; dialog Care ilustratif. Typecheck, pemeriksaan timeline/audio PCM,
-frame semua scene dan decode MP4 penuh lulus. Subtitle memakai estimasi waktu per
-frasa; review pendengaran/sinkronisasi manusia masih disarankan sebelum submission.
-Output render diabaikan Git. Tidak ada deployment atau push dari pekerjaan video.
+The execution plan is the source of dated project verification results. Historical
+notes below may contain older test counts, UI states and pending-work snapshots.
 
 > **Urutan baca terbaru (auth membership v2):** mulai dari
 > [PROJECT_EXECUTION_PLAN.md](PROJECT_EXECUTION_PLAN.md), lalu
@@ -730,33 +636,3 @@ Current focus is these three features, not additional landing-page polish.
 - Next implementation priority: authenticated, tenant-scoped source-record intake
   with duplicate protection and audit history; then test each full workflow with
   those records. Do not advertise these three features as fully production-ready.
-# Latest video revision: hero cleanup and stronger window border/shadow
-
-Current target: `video-demo/out/operra-ai-jury-demo-clean.mp4`.
-Cut-off “Give every conversation...” hero footer fragment removed from both
-the still and loop (including outro); the development badge is cleaned from the
-same small bottom-left area. Chat launcher is preserved. Fixed 16:9 framing remains.
-Video-window outline is now dark 2px with stronger layered shadows.
-User confirmed BOTH the window and actual website cards should be strengthened.
-Implemented shared structural-panel elevation and stronger theme border tokens,
-plus Care support/inbox shadow overrides. Web typecheck + all 12 tests pass.
-Browser binding to the old error-page tab was denied by URL policy. User must reopen
-http://localhost:3004/workspace; do not work around the denial. Visual QA and
-recapturing the newly styled real website into the video are still pending.
-Interim clean MP4 complete/decoded: 1920×1080 H.264, 480.000s video, AAC audio,
-480.064s container, 51,542,906 bytes. Final 00:10 landing frame visually checked.
-Do not claim the interim MP4 includes the newly strengthened website card CSS.
-
-# Previous video revision: fixed framing, no UI enlargement
-
-User requested removing growing/zooming UI and the visible “Video placeholder” label.
-Render target: `video-demo/out/operra-ai-jury-demo-fixed.mp4` (supersedes jury-demo).
-Composition uses a fixed 1600×900 viewport in a macOS frame, no scene/modal/window
-scale animation, fitted short captures/videos, and retained vertical full-page scrolling.
-Captions now sit below the window. Actual demo component header label is removed;
-older footage gets a small editorial label cleanup, with all business content unchanged.
-Typecheck/source QA pass; landing, guide and customer stills visually checked.
-Final MP4 is complete and verified: 1920×1080 H.264 30fps, 480.000s video,
-AAC audio, 480.064s container (encoder padding), 52,176,895 bytes. Full decode
-exited 0. Frames extracted from the final MP4 at 00:10 and 01:00 confirm fixed
-framing and removed placeholder header label. This is the file to deliver.
