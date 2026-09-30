@@ -362,7 +362,7 @@ export function CompanyOverview() {
           </div>
           <span className="text-caption-1-semibold text-text-secondary">{attention.length} open</span>
         </div>
-        <div className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default">
+        <div className="operra-panel overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default">
           <Table aria-label="Work requiring attention" size="sm" className="min-w-[46rem]">
             <TableHeader>
               <TableColumn isRowHeader className="w-[58%]">Work item</TableColumn>
@@ -397,7 +397,7 @@ export function CompanyOverview() {
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {departmentCards.map((department) => (
-              <article key={department.name} className="flex min-h-64 flex-col rounded-3xl border border-border-button-default bg-background-primary-default p-5">
+              <article key={department.name} className="operra-panel flex min-h-64 flex-col rounded-3xl border border-border-button-default bg-background-primary-default p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span className="grid size-10 place-items-center rounded-xl bg-background-secondary-default">
                     <DepartmentIcon id={department.id} size={20} />
@@ -433,7 +433,7 @@ export function CompanyOverview() {
             <h2 id="activity-heading" className="text-title-2-medium">Recent activity</h2>
             <p className="text-body-regular text-text-secondary">Latest saved changes from the three workspaces.</p>
           </div>
-          <div className="flex-1 rounded-3xl border border-border-button-default bg-background-primary-default p-6">
+          <div className="operra-panel flex-1 rounded-3xl border border-border-button-default bg-background-primary-default p-6">
             {!loading && !activities.length && <p className="py-5 text-body-regular text-text-secondary">No saved activity yet.</p>}
             {loading && !activities.length && <p className="py-5 text-body-regular text-text-secondary" role="status">Loading recent activity…</p>}
             {activities.map((activity) => (

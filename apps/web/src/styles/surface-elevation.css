@@ -1,0 +1,91 @@
+/* Shared panel separation, independent of control/focus styling. */
+:root {
+  --panel-border: #819788;
+  --panel-shadow: 0 2px 4px #030b0766, 0 10px 20px #030b0770, 0 20px 36px #030b0740;
+  --panel-rim: inset 0 1px 0 #ffffff14;
+  --panel-well: #202b23;
+  --panel-well-border: #516455;
+}
+
+.operra-editorial,
+.operra-demo-light {
+  --panel-border: #788571;
+  --panel-shadow: 0 2px 4px #24322228, 0 8px 18px #24322230, 0 18px 32px #24322218;
+  --panel-rim: inset 0 1px 0 #ffffffc0;
+  --panel-well: #e5e9df;
+  --panel-well-border: #929d89;
+}
+
+/* Explicit surfaces for workflow cards. Unlike a transparent article, these
+ * remain distinguishable even when nested inside another white detail panel. */
+.operra-panel {
+  min-width: 0;
+  background-color: var(--surface);
+  border: 1px solid var(--panel-border);
+  border-radius: 24px;
+  box-shadow: var(--panel-rim), var(--panel-shadow);
+}
+
+.operra-review-lane {
+  min-width: 0;
+  background-color: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 20px;
+}
+
+.operra-review-lane > article + article { margin-top: 24px; }
+
+.operra-reply-well {
+  background-color: var(--panel-well);
+  border: 1px solid var(--panel-well-border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.operra-request-status {
+  flex-shrink: 0;
+  align-self: flex-start;
+  border: 1px solid var(--line-strong);
+  background-color: var(--surface-soft);
+  color: var(--text);
+}
+.operra-request-status[data-status="accepted"] {
+  background-color: var(--color-state-success-base);
+  color: var(--color-state-success-text);
+}
+.operra-request-status[data-status="declined"] {
+  background-color: var(--color-notification-error-background);
+  color: var(--color-notification-error-foreground);
+}
+
+@media (max-width: 639px) {
+  .operra-review-lane { padding: 12px; }
+}
+
+/* Only structural panels: buttons, tabs, inputs and status pills retain their
+ * own interaction states. Nested small wells do not get a second heavy shadow. */
+:where(section, article, aside, form, div, p).border:is(.rounded-3xl, .rounded-2xl):not(.border-border-error-default):not([role="alert"]) {
+  border-color: var(--panel-border);
+  border-width: 1px;
+  box-shadow: var(--panel-rim), var(--panel-shadow);
+}
+
+/* Legacy console panels use named classes rather than Tailwind card utilities. */
+:root :is(.conversation-panel, .activity-panel, .results-panel, .department-workspace-card) {
+  background-color: var(--surface);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--panel-rim), var(--panel-shadow);
+}
+
+@media (forced-colors: active) {
+  .operra-panel, .operra-review-lane, .operra-reply-well, .operra-request-status {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  :where(section, article, aside, form, div, p).border:is(.rounded-3xl, .rounded-2xl):not(.border-border-error-default):not([role="alert"]),
+  :root :is(.conversation-panel, .activity-panel, .results-panel, .department-workspace-card) {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}

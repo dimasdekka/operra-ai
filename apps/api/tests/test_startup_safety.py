@@ -105,7 +105,9 @@ def test_unknown_runtime_mode_fails_closed(monkeypatch):
 
 def test_production_disables_demo_identity_and_public_demo_routes(tmp_path, monkeypatch):
     secret = "synthetic-test-secret-for-production-only"
-    old_demo_cookie = AuthService(secret).issue_token(DEMO_USERS[0])
+    demo_auth = AuthService(secret, database_path=tmp_path / "demo-session.db")
+    demo_auth.initialize()
+    old_demo_cookie = demo_auth.issue_token(DEMO_USERS[0])
     monkeypatch.setenv("OPERRA_MODE", "production")
     monkeypatch.setenv("OPERRA_AUTH_SECRET", secret)
     monkeypatch.setenv("OPERRA_WEB_ORIGIN", "https://app.example")

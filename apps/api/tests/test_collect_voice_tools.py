@@ -11,6 +11,7 @@ from app.features.collect.voice_tools import CollectVoiceTools
 def voice(repository):
     CollectRepository(repository.database_path).initialize_collect()
     container = build_container(repository, "test-secret")
+    container.auth.initialize()
     user = container.auth.authenticate("dimas@novatech.demo", "operra-demo")
     return CollectVoiceTools(container, user, "INV-8821")
 

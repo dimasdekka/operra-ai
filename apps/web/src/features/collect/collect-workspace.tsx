@@ -166,9 +166,9 @@ export function CollectWorkspace() {
       </dl>
       <section aria-label="Customer responses awaiting review" className="space-y-4">
         <div><h2 className="text-title-3-semibold">Customers waiting for a reply</h2><p className="text-body-regular text-text-secondary">New responses appear here automatically. Review them from the invoice's Customer tab.</p></div>
-        {pendingError ? <p role="alert" className="text-body-regular text-text-error-primary">{pendingError}</p> : pendingLoading ? <p role="status">Loading customer responses…</p> : pending.length ? <div className="divide-y divide-separator-border rounded-3xl border border-border-button-default">{pending.map(item => <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 p-5"><div className="min-w-0 space-y-1"><p className="text-body-medium">{item.customer_name ?? item.invoice_id} · {requestLabels[item.kind]}</p><p className="max-w-2xl break-words text-body-regular text-text-secondary">{item.note}</p><p className="text-caption-1-regular text-text-tertiary">{item.invoice_id} · {new Date(item.created_at).toLocaleString()}</p></div><Button variant="secondary" onClick={() => { setSelected(item.invoice_id); setSection("customer"); document.getElementById("collect-invoice-detail")?.scrollIntoView({ block: "start" }); }}>Review response</Button></article>)}</div> : <p className="rounded-3xl border border-border-button-default p-5 text-body-regular text-text-secondary">You're up to date. Share an invoice link from the Customer tab to start a conversation.</p>}
+        {pendingError ? <p role="alert" className="text-body-regular text-text-error-primary">{pendingError}</p> : pendingLoading ? <p role="status">Loading customer responses…</p> : pending.length ? <div className="operra-panel divide-y divide-separator-border overflow-hidden rounded-3xl border border-border-button-default">{pending.map(item => <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 p-5"><div className="min-w-0 space-y-1"><p className="text-body-medium">{item.customer_name ?? item.invoice_id} · {requestLabels[item.kind]}</p><p className="max-w-2xl break-words text-body-regular text-text-secondary">{item.note}</p><p className="text-caption-1-regular text-text-tertiary">{item.invoice_id} · {new Date(item.created_at).toLocaleString()}</p></div><Button variant="secondary" onClick={() => { setSelected(item.invoice_id); setSection("customer"); document.getElementById("collect-invoice-detail")?.scrollIntoView({ block: "start" }); }}>Review response</Button></article>)}</div> : <p className="operra-panel rounded-3xl border border-border-button-default p-5 text-body-regular text-text-secondary">You're up to date. Share an invoice link from the Customer tab to start a conversation.</p>}
       </section>
-      <section aria-label="Open collection task queue" className="space-y-4 rounded-3xl border border-border-button-default bg-background-primary-default p-6">
+      <section aria-label="Open collection task queue" className="operra-panel space-y-4 rounded-3xl border border-border-button-default bg-background-primary-default p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h2 className="text-headline-medium">Finance work queue</h2>
@@ -179,7 +179,7 @@ export function CollectWorkspace() {
         {loading ? <p role="status" className="text-body-regular text-text-secondary">Loading Finance work queue…</p> : error ? <p className="text-body-regular text-text-secondary">Work queue unavailable. Refresh to retry.</p> : tasks.length ? (
           <div className="grid gap-3 lg:grid-cols-3">
             {tasks.map(({ task, invoice }) => (
-              <article key={task.id} className="space-y-3 rounded-3xl border border-border-button-default p-4">
+              <article key={task.id} className="operra-reply-well space-y-3">
                 <p className="text-caption-1-semibold text-text-secondary">{activityLabels[task.kind]}</p>
                 <p className="mt-2 text-body-medium">{invoice.customer_name}</p>
                 <p className="mt-1 line-clamp-2 text-body-regular text-text-secondary">{task.payload.note ?? task.payload.reason ?? "No handling note"}</p>
@@ -209,7 +209,7 @@ export function CollectWorkspace() {
         <Input label="Find an invoice" value={search} onChange={setSearch} placeholder="Customer, invoice or PO reference" />
         <section
           aria-label="Invoices"
-          className="overflow-x-auto rounded-3xl border border-border-button-default bg-background-primary-default"
+          className="operra-panel overflow-x-auto rounded-3xl border border-border-button-default bg-background-primary-default"
         >
           <Table
             aria-label="Invoices"
@@ -260,7 +260,7 @@ export function CollectWorkspace() {
         <section
           id="collect-invoice-detail"
           aria-label="Invoice details"
-          className="space-y-6 rounded-3xl border border-border-button-default bg-background-primary-default p-6"
+          className="operra-panel space-y-6 rounded-3xl border border-border-button-default bg-background-primary-default p-6"
         >
           {detailError ? (
             <div className="space-y-3"><p role="alert" className="text-body-regular text-text-error-primary">{detailError}</p><Button variant="secondary" onClick={() => void refresh()}>Retry invoice details</Button></div>

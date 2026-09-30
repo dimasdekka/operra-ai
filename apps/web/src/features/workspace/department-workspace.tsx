@@ -63,7 +63,7 @@ export function DepartmentWorkspace({ slug }: { slug: string }) {
         </div>
         <span className="ml-auto rounded-full border border-[var(--line)] px-3 py-1 text-xs text-[var(--muted)]">Planned</span>
       </header>
-      <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 md:p-8">
+      <section className="operra-panel rounded-3xl border border-border-button-default bg-background-primary-default p-6 md:p-8">
         <Clock size={28} aria-hidden="true" />
         <h2 className="mt-5 text-xl">This workspace is on the roadmap.</h2>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--muted)]">We're completing customer support with Operra Care first. {department.agent} does not run conversations or business actions yet.</p>

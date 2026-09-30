@@ -18,6 +18,7 @@ import { DEPARTMENTS, getDepartmentBySlug } from "@/lib/departments";
 import { cx } from "@/utils/cx";
 
 function getPageContext(pathname: string): { section: string; page: string } {
+  if (pathname.startsWith("/workspace/members")) return { section: "Company", page: "Members" };
   if (pathname.startsWith("/workspace/care-settings")) return { section: "Configuration", page: "Agent Settings" };
   if (pathname.startsWith("/workspace/care-knowledge")) return { section: "Configuration", page: "Knowledge Base" };
   if (pathname.startsWith("/workspace/email")) return { section: "Communications", page: "Email Studio" };
@@ -114,6 +115,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             <Link href="/workspace/care-knowledge" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-sm text-[var(--muted)] hover:bg-[var(--surface-raised)]">Knowledge Base</Link>
           </>}
           {user.departments.some(department => ["customer_service", "finance", "sales"].includes(department)) && <Link href="/workspace/email" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-3 text-body-medium text-text-secondary hover:bg-background-tertiary-default">Email Studio</Link>}
+          {user.role === "executive" && <Link href="/workspace/members" aria-current={pathname === "/workspace/members" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={cx("rounded-xl px-3 py-3 text-body-medium hover:bg-background-secondary-hover", pathname === "/workspace/members" ? "bg-background-secondary-default text-text-primary" : "text-text-secondary")}>Members</Link>}
           <p className="mt-5 px-3 text-xs text-[var(--muted)]">Departments</p>
           {departments.filter(department => department.status === "active" || department.id === "finance" || department.id === "sales").map((department) => {
             const href = `/workspace/departments/${department.slug}`;

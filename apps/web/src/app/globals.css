@@ -5,14 +5,15 @@
 @import "../styles/editorial-theme.css";
 @import "../styles/operra-board-tokens.css";
 @import "../styles/scrollbars.css";
+@import "../styles/surface-elevation.css";
 
 :root {
   --canvas: #0d100f;
   --surface: #141816;
   --surface-raised: #1a201d;
   --surface-soft: #202722;
-  --line: #2c3530;
-  --line-strong: #3a463f;
+  --line: #53645a;
+  --line-strong: #738578;
   --text: #f2f5f3;
   --muted: #9aa7a0;
   --subtle: #6f7c75;

@@ -36,6 +36,7 @@ def create_app(database_path: Path | str | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         repository.initialize()
+        container.auth.initialize()
         CollectRepository(repository.database_path).initialize_collect()
         initialize_portal(repository.database_path)
         SalesRepository(repository.database_path).initialize_sales()

@@ -5,10 +5,25 @@ Updated: 25 September 2026. Scope: safe local startup, demo isolation, and Colle
 ## Reading this report after Collect v4
 
 This is historical M0 evidence, not the latest full-suite result. The current
-[execution plan](PROJECT_EXECUTION_PLAN.md) records **393 backend tests passed**
-after explicit Collect staff action permissions (following read cutover v4).
-This permission increment has no new browser acceptance; membership/session
-provisioning remains unfinished. Startup now runs versioned migrations,
+[execution plan](PROJECT_EXECUTION_PLAN.md) records **437 backend tests passed**
+after auth memberships v2 (following sessions v1 and Collect read cutover v4),
+rerun on 29 September in 71.32 seconds with one existing deprecation warning.
+The backend auth increment had no new browser acceptance. A separate Members UI
+increment on 29 September verified Executive disable/enable, disabled login denial,
+restored Finance login, Finance route denial, and stale two-tab conflict recovery on
+a synthetic database. Members list and review use existing BoardUI components;
+360/768 layouts were visually inspected and measured without horizontal overflow.
+The initial production build in `.next-members-check` was stopped after more than
+seven minutes compiling and roughly 10 GB worker RAM. A later Phosphor import
+optimization reduced traced icon-module entries from 4,541 to 118 and compiled in
+23.4 seconds. A logged rerun completed with exit 0, type validation, and 13 static
+pages (15-second compile). Local production HTTP smoke checks passed for home,
+login and Members; this is not a repeat of authenticated browser acceptance.
+Typecheck and 12 existing frontend tests passed. See the current plan for details.
+1440 DOM width was checked, but the viewport screenshot was clipped by the browser
+capture surface; this is not full desktop visual acceptance. Invitations and
+production identity remain unfinished. Disabled members lose their sessions atomically. The v2 upgrade revokes
+pre-membership sessions once and requires login again. Startup now runs versioned migrations,
 including validated promise/dispute backfill, and checks lifecycle/audit parity;
 it still never automatically resets or seeds data. API/UI reads now use active
 lifecycle records. The v4 browser dispute/reply/reopen flow passed on a separate

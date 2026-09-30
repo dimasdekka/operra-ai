@@ -64,7 +64,7 @@ export function ResolveFollowupForm({
   return (
     <form
       onSubmit={save}
-      className="space-y-4 rounded-3xl border border-border-button-default bg-background-secondary-default p-5"
+      className="operra-reply-well space-y-4"
     >
       <h3 className="text-headline-medium">Finish the pending follow-up</h3>
       <p className="text-body-regular text-text-secondary">

@@ -104,7 +104,7 @@ export function SalesWorkspace() {
       <div className="grid items-start gap-6">
         <section
           aria-label="Leads"
-          className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default"
+          className="operra-panel overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default"
         >
           <Table
             aria-label="Leads"
@@ -154,7 +154,7 @@ export function SalesWorkspace() {
         </section>
         <section
           aria-label="Lead workspace"
-          className="space-y-6 rounded-3xl border border-border-button-default bg-background-primary-default p-6"
+          className="operra-panel space-y-6 rounded-3xl border border-border-button-default bg-background-primary-default p-6"
         >
           {detailError ? (
             <div className="space-y-3"><p role="alert" className="text-body-regular text-text-error-primary">{detailError}</p><Button variant="secondary" onClick={refresh}>Retry lead details</Button></div>

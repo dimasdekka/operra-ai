@@ -73,7 +73,7 @@ export function CareWorkspace({ preview = false }: { preview?: boolean } = {}) {
       {!preview && <Button variant="ghost" className="ml-auto" leadingIcon={RiRefreshLine} onClick={() => void refresh()}>Refresh</Button>}
     </div>
     {error && <p role="alert" className="rounded-xl border border-border-error-default p-4 text-body-regular text-text-error-primary">{error}</p>}
-    <section className="grid min-h-96 overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default lg:grid-cols-[18rem_minmax(0,1fr)]" aria-label="Customer conversation inbox">
+    <section className="operra-panel grid min-h-96 overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default lg:grid-cols-[18rem_minmax(0,1fr)]" aria-label="Customer conversation inbox">
       <aside className="min-w-0 border-b border-separator-border lg:border-b-0 lg:border-r">
         <div className="flex gap-2 border-b border-separator-border p-4">
           <Button variant={filter === "all" ? "secondary" : "ghost"} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All ({data?.conversations_total ?? 0})</Button>

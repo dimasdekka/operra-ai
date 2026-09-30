@@ -30,7 +30,7 @@ const actions: { id: Kind; label: string; description: string; noteLabel: string
   { id: "payment_claim", label: "Already paid", description: "Share your payment details so Finance can match them to this invoice.", noteLabel: "Payment reference and details" },
   { id: "help", label: "Ask Finance", description: "Have a question about this invoice? Send it directly to Finance.", noteLabel: "Your question" },
 ];
-const panel = "rounded-3xl border border-border-button-default bg-background-primary-default";
+const panel = "operra-panel rounded-3xl border border-border-button-default bg-background-primary-default";
 
 function stored(key: string) {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -200,7 +200,7 @@ function InvoiceSession({ token, invalidate }: { token: string; invalidate: () =
     <section aria-labelledby="history-heading" className={cx(panel, "p-6 sm:p-8")}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><div className="space-y-1"><h2 id="history-heading" className="text-title-3-semibold">Your requests</h2><p className="text-body-regular text-text-secondary">Receipts and updates from Finance, all in one place.</p></div><Button variant="secondary" leadingIcon={RiRefreshLine} onClick={() => setRefresh(value => value + 1)}>Refresh history</Button></div>
       {data.requests.length === 0 ? <p className="rounded-xl bg-background-secondary-default p-6 text-body-regular text-text-secondary">No requests yet. Any updates you send will appear here.</p> :
-        <ol className="divide-y divide-separator-border">{[...data.requests].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(receipt => <li key={receipt.id} className="space-y-4 py-6 first:pt-0 last:pb-0">
+        <ol className="space-y-5">{[...data.requests].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(receipt => <li key={receipt.id} className="operra-reply-well space-y-4">
           <div className="flex flex-wrap justify-between gap-3"><div><h3 className="text-body-medium">{actions.find(action => action.id === receipt.kind)?.label ?? "Invoice request"}</h3><p className="text-caption-1-medium text-text-tertiary"><time dateTime={receipt.created_at}>{dateLabel(receipt.created_at)}</time></p></div><span className={cx("h-fit rounded-full px-3 py-1 text-caption-1-semibold", receipt.status === "declined" ? "bg-background-tertiary-error text-text-error-primary" : "bg-background-secondary-default text-text-secondary")}>{receipt.status === "pending" ? "Awaiting Finance" : receipt.status === "accepted" ? "Accepted" : "Declined"}</span></div>
           <p className="whitespace-pre-wrap break-words text-body-regular text-text-secondary">{receipt.note}</p>
           <dl className="flex flex-wrap gap-6">{receipt.amount_cents != null && <Detail label="Amount">{money(receipt.amount_cents, invoice.currency)}</Detail>}{receipt.promised_date && <Detail label="Promised payment date">{dateLabel(receipt.promised_date)}</Detail>}</dl>

@@ -22,6 +22,15 @@ Gunakan checklist rencana utama untuk menentukan pekerjaan yang belum dikerjakan
 Update izin setelah v4: capability tindakan staff Collect sudah eksplisit dan
 diuji pada HTTP/voice; membership persisten, invite/revoke sesi dan identitas
 produksi tetap target berikutnya, bukan fitur selesai.
+Update 28 September: sesi staff persisten, expiry dan logout server-side sudah
+diimplementasikan. Membership/invite, admin revoke dan penghentian koneksi aktif
+tetap belum selesai; cookie stateless lama membutuhkan login ulang.
+Increment berikutnya pada 28 September: auth v2 menambah membership persisten dan
+API Executive list/disable/enable. Disable mencabut semua sesi secara atomik;
+enable memerlukan login baru. Update 29 September: UI anggota Executive tersedia,
+termasuk review dua langkah, audit note dan recovery konflik dua tab. Invite,
+role editor dan identitas produksi belum tersedia. Gunakan bukti terbaru di rencana
+utama, bukan snapshot di bawah.
 
 Collect saat ini memiliki API Finance, penyimpanan SQLite, audit, pencatatan
 promise/dispute, task internal, task resolution, serta voice sandbox staff.

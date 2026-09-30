@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-import base64
 import hashlib
 import hmac
 import json
+import re
+import secrets
 import time
 from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from app.storage.auth_sessions import AuthSessionStore
 
 DepartmentId = Literal[
     "customer_service",
@@ -153,10 +155,16 @@ class AuthenticationError(ValueError):
 
 
 class AuthService:
-    def __init__(self, secret: str, token_ttl_seconds: int = 8 * 60 * 60, *, enabled: bool = True):
+    def __init__(self, secret: str, token_ttl_seconds: int = 8 * 60 * 60, *, database_path, enabled: bool = True):
+        if type(token_ttl_seconds) is not int or token_ttl_seconds <= 0:
+            raise ValueError("Session lifetime must be a positive integer")
         self.secret = secret.encode("utf-8")
         self.token_ttl_seconds = token_ttl_seconds
         self.enabled = enabled
+        self.sessions = AuthSessionStore(database_path)
+
+    def initialize(self) -> None:
+        self.sessions.initialize()
 
     def _require_enabled(self) -> None:
         if not self.enabled:
@@ -170,52 +178,58 @@ class AuthService:
         expected_hash = account.password_hash if account else "0" * 64
         if account is None or not hmac.compare_digest(supplied_hash, expected_hash):
             raise AuthenticationError("Invalid email or password")
+        member = self.sessions.member(account.user.company_id, account.user.id)
+        if member is not None:
+            if member["status"] != "active":
+                raise AuthenticationError("Membership is disabled")
+            return self._member_user(member)
         return account.user
 
     def issue_token(self, user: AuthUser) -> str:
         self._require_enabled()
-        payload = {
-            "sub": user.id,
-            "exp": int(time.time()) + self.token_ttl_seconds,
-        }
-        payload_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-        encoded_payload = self._encode(payload_bytes)
-        signature = hmac.new(
-            self.secret,
-            encoded_payload.encode("ascii"),
-            hashlib.sha256,
-        ).digest()
-        return f"{encoded_payload}.{self._encode(signature)}"
+        known = next((known for known in DEMO_USERS
+                      if (known.id, known.company_id) == (user.id, user.company_id)), None)
+        if known is None:
+            raise AuthenticationError("Unknown user")
+        token = secrets.token_urlsafe(32)
+        now = int(time.time())
+        try:
+            self.sessions.create(self._token_hash(token), user.id, user.company_id,
+                                 now, now + self.token_ttl_seconds, user.model_dump(mode="json"),
+                                 known.model_dump(mode="json"))
+        except ValueError as exc:
+            raise AuthenticationError(str(exc)) from exc
+        return token
 
     def verify_token(self, token: str) -> AuthUser:
         self._require_enabled()
+        if not self._valid_token(token):
+            raise AuthenticationError("Invalid session")
+        session = self.sessions.active(self._token_hash(token), int(time.time()))
+        if session is None:
+            raise AuthenticationError("Invalid or expired session")
+        return self._member_user(session)
+
+    @staticmethod
+    def _member_user(session) -> AuthUser:
         try:
-            encoded_payload, encoded_signature = token.split(".", maxsplit=1)
-            expected_signature = hmac.new(
-                self.secret,
-                encoded_payload.encode("ascii"),
-                hashlib.sha256,
-            ).digest()
-            supplied_signature = self._decode(encoded_signature)
-            if not hmac.compare_digest(expected_signature, supplied_signature):
-                raise AuthenticationError("Invalid session")
-            payload = json.loads(self._decode(encoded_payload))
-            if int(payload["exp"]) < int(time.time()):
-                raise AuthenticationError("Session expired")
-            user_id = str(payload["sub"])
-        except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
-            raise AuthenticationError("Invalid session") from exc
+            user = AuthUser.model_validate(json.loads(session["profile"]))
+        except ValueError as exc:
+            raise AuthenticationError("Invalid membership") from exc
+        if (user.id, user.company_id) != (session["user_id"], session["company_id"]):
+            raise AuthenticationError("Invalid membership")
+        return user
 
-        for user in DEMO_USERS:
-            if user.id == user_id:
-                return user
-        raise AuthenticationError("Unknown user")
+    def revoke_token(self, token: str | None) -> None:
+        # Logout is idempotent, including disabled demo mode and stale cookies.
+        if self._valid_token(token):
+            self.sessions.revoke(self._token_hash(token), int(time.time()))
+
+    def _token_hash(self, token: str) -> str:
+        # Binding the digest to the configured secret also invalidates sessions
+        # after secret rotation. Raw bearer tokens are never stored.
+        return hmac.new(self.secret, token.encode("ascii"), hashlib.sha256).hexdigest()
 
     @staticmethod
-    def _encode(value: bytes) -> str:
-        return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
-
-    @staticmethod
-    def _decode(value: str) -> bytes:
-        padding = "=" * (-len(value) % 4)
-        return base64.urlsafe_b64decode(value + padding)
+    def _valid_token(token) -> bool:
+        return isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_-]{43}", token) is not None

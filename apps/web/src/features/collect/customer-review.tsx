@@ -58,7 +58,7 @@ export function CustomerAccess({ invoice }: { invoice: Invoice }) {
     try { await navigator.clipboard.writeText(link); setMessage("Link copied. It has not been sent to the customer."); }
     catch { setError("Copy is unavailable. Select and copy the link below."); }
   }
-  return <section className="space-y-5 rounded-3xl border border-border-button-default bg-background-secondary-default p-5 sm:p-6">
+  return <section className="operra-panel space-y-5 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
     <div className="space-y-2"><h3 className="text-headline-medium">Customer access</h3><p className="text-body-regular text-text-secondary">Give {invoice.customer_name} a private page to view this invoice and respond to Finance.</p></div>
     <p className="text-caption-1-regular text-text-secondary">Anyone holding the link can access this invoice for seven days. Share only with its authorized billing contact. No email is sent automatically.</p>
     {link && <div className="space-y-3"><Input label="Private invoice link" value={link} isReadOnly /><p className="text-caption-1-regular text-text-secondary">Expires {new Date(expires).toLocaleString()}</p><Button variant="secondary" onClick={() => void copy()}>Copy customer link</Button></div>}
@@ -90,8 +90,8 @@ function ReviewRequest({ request, invoice, onSaved }: { request: CustomerRequest
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not save the review."); }
     finally { lock.current = false; setBusy(false); }
   }
-  return <article className="space-y-4 rounded-3xl border border-border-button-default p-5 sm:p-6">
-    <header className="flex flex-wrap justify-between gap-2"><h3 className="text-headline-medium">{requestLabels[request.kind]}</h3><span className="rounded-full bg-background-secondary-default px-3 py-1 text-caption-1-semibold">{request.status === "pending" ? "Needs review" : request.status === "accepted" ? "Accepted" : "Declined"}</span></header>
+  return <article className="operra-panel space-y-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-6">
+    <header className="flex flex-wrap justify-between gap-3 border-b border-separator-border pb-4"><h3 className="text-headline-medium">{requestLabels[request.kind]}</h3><span data-status={request.status} className="operra-request-status rounded-full px-3 py-1 text-caption-1-semibold">{request.status === "pending" ? "Needs review" : request.status === "accepted" ? "Accepted" : "Declined"}</span></header>
     <p className="whitespace-pre-wrap break-words text-body-regular">{request.note}</p>
     {request.amount_cents != null && <p className="text-body-medium">{money(request.amount_cents, invoice.currency)}{request.promised_date ? ` · ${request.promised_date}` : ""}</p>}
     <p className="text-caption-1-regular text-text-tertiary">Received {new Date(request.created_at).toLocaleString()}</p>
@@ -101,7 +101,7 @@ function ReviewRequest({ request, invoice, onSaved }: { request: CustomerRequest
       {request.kind === "promise" && invoice.status !== "overdue" && <p className="text-body-regular text-text-secondary">Review the existing invoice outcome below before accepting a new commitment.</p>}
       {decision ? <div className="space-y-3 rounded-xl bg-background-secondary-default p-4"><p className="text-body-medium">{decision === "accepted" ? "Accept this response" : "Decline this response"} and publish your reply?</p><div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Confirm review"}</Button><Button variant="secondary" disabled={busy} onClick={() => setDecision(null)}>Back to reply</Button></div></div> : <div className="flex flex-wrap gap-2"><Button disabled={busy || note.trim().length < 5} onClick={() => setDecision("accepted")}>Accept and reply</Button><Button variant="secondary" disabled={busy || note.trim().length < 5} onClick={() => setDecision("declined")}>Decline and reply</Button></div>}
       {error && <p role="alert" className="text-body-regular text-text-error-primary">{error}</p>}
-    </div> : <div className="space-y-2 border-t border-separator-border pt-4"><p className="text-caption-1-semibold text-text-secondary">Your team's reply</p><p className="whitespace-pre-wrap break-words text-body-regular">{request.resolution_note}</p></div>}
+    </div> : <div className="operra-reply-well space-y-2"><p className="text-caption-1-semibold text-text-secondary">Your team's reply</p><p className="whitespace-pre-wrap break-words text-body-regular">{request.resolution_note}</p></div>}
   </article>;
 }
 
@@ -120,8 +120,8 @@ export function CustomerReviews({ invoice, onSaved }: { invoice: Invoice; onSave
     return () => { active = false; };
   }, [invoice.id, revision]);
   async function saved() { setRevision(value => value + 1); await onSaved(); }
-  return <div className="grid items-start gap-6 xl:grid-cols-3"><div className="space-y-4 xl:col-span-2"><header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-title-3-semibold">Customer responses</h2><p className="text-body-regular text-text-secondary">Review commitments and issues, then give the customer a clear next step.</p></div><Button variant="secondary" size="small" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh responses</Button></header>
-    {loading ? <p role="status" className="text-body-regular text-text-secondary">Loading customer responses…</p> : error ? <p role="alert" className="text-body-regular text-text-error-primary">{error}</p> : items.length ? items.map(item => <ReviewRequest key={item.id} request={item} invoice={invoice} onSaved={saved} />) : <div className="space-y-2 rounded-3xl border border-border-button-default p-8"><h3 className="text-headline-medium">Ready for the conversation</h3><p className="text-body-regular text-text-secondary">Share an invoice link with the billing contact. Their commitments, payment reports and questions will appear here.</p></div>}
+  return <div className="grid min-w-0 items-start gap-6 xl:grid-cols-3"><div className="operra-review-lane space-y-5 xl:col-span-2"><header className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0 space-y-1"><h2 className="text-title-3-semibold">Customer responses</h2><p className="text-body-regular text-text-secondary">Review commitments and issues, then give the customer a clear next step.</p></div><Button variant="secondary" size="small" disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh responses</Button></header>
+    {loading ? <p role="status" className="text-body-regular text-text-secondary">Loading customer responses…</p> : error ? <p role="alert" className="text-body-regular text-text-error-primary">{error}</p> : items.length ? items.map(item => <ReviewRequest key={item.id} request={item} invoice={invoice} onSaved={saved} />) : <div className="operra-panel space-y-2 rounded-3xl border border-border-button-default p-8"><h3 className="text-headline-medium">Ready for the conversation</h3><p className="text-body-regular text-text-secondary">Share an invoice link with the billing contact. Their commitments, payment reports and questions will appear here.</p></div>}
   </div><CustomerAccess key={invoice.id} invoice={invoice} /></div>;
 }
 
@@ -144,7 +144,7 @@ export function ReviewOutcome({ invoice, expectedOutcomeId, onSaved }: { invoice
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not reopen the invoice."); }
     finally { lock.current = false; setBusy(false); }
   }
-  return <section className="space-y-4 rounded-3xl border border-border-button-default p-5">
+  return <section className="operra-panel space-y-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5">
     <h3 className="text-headline-medium">Review the existing outcome</h3>
     <p className="text-body-regular text-text-secondary">Resolved a blocker or need a revised commitment? Reopen collection after reviewing the history. The balance and original record stay intact.</p>
     {!expectedOutcomeId && <p role="alert" className="text-body-regular text-text-error-primary">The outcome history is unavailable. Refresh the invoice before reviewing it.</p>}

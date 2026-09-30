@@ -11,7 +11,7 @@ pembelian layanan, pengiriman pesan, pemrosesan pembayaran, atau migrasi data ny
 
 ## Mulai dari sini — status dan urutan baca
 
-Update eksekusi terbaru: **izin tindakan Collect** (26 September 2026, Asia/Jakarta).
+Update eksekusi terbaru: **build produksi pulih setelah optimasi impor ikon** (29 September 2026, Asia/Jakarta).
 Tanggal increment lama dipertahankan sebagaimana dicatat. Dokumen ini adalah rencana utama;
 tidak perlu membaca seluruh file Markdown untuk mengetahui pekerjaan berikutnya.
 
@@ -32,27 +32,37 @@ tanggal, dan bukti terbaru di laporan eksekusi didahulukan.
 | --- | --- | --- |
 | M0 / OP-01–03 | Startup aman diimplementasikan; alur portal, revoke dan Care→Finance forbidden telah diuji | Audit baseline seluruh diff/route serta matriks UI lebih luas belum lengkap |
 | M1 / OP-04 | OP-04b: v3 backfill + transactional dual-write; v4 list/detail/task/portal membaca lifecycle aktif | Kontrak izin/error/idempotency lanjutan, aturan revisi/penyelesaian, ledger payment dan model task |
-| M2 / OP-05–07 | Belum diimplementasikan | Akun nyata, izin pilot, import invoice, identitas billing contact |
+| M2 / OP-05–07 | Sesi/membership persisten; UI dan API Executive disable/enable + revoke sesi; kredensial masih demo | Invite dan akun nyata, role editor, audit viewer, koneksi aktif, import invoice, identitas billing contact |
 | M3 / OP-08–10 | Sebagian alur demo tersedia, bukan lifecycle pilot lengkap | Assignment/deadline, queue/detail, koreksi dispute, revisi promise, ledger payment |
 | M4 / OP-11 | Belum terbukti operasional | Outbox, sender, delivery/retry/reconciliation |
 | M5 / OP-12 | Belum dimulai | Staging, backup/restore, monitoring, UAT, go/no-go |
 | M6 | Ditunda sesuai dependensi | Lengkapi Care/Sales, kemudian customer voice; Recruit/Procure tetap planned |
 
 **Urutan berikutnya:** pemeriksaan UI M0 tetap terbuka; fondasi OP-04a dapat diuji
-terpisah tanpa membuka pilot. Cutover baca OP-04b selesai; berikutnya lengkapi
-membership dan session lifecycle OP-05, beserta kontrak error/idempotency.
-Izin tindakan Collect sudah eksplisit, tetapi belum terhubung ke membership persisten. Jangan
+terpisah tanpa membuka pilot. Gate build produksi sudah lulus setelah optimasi impor
+Phosphor. Cutover baca OP-04b selesai; berikutnya lengkapi
+invite OP-05, lalu integrasi identitas nyata dan audit viewer.
+Membership persisten sekarang menjadi sumber profil/role untuk sesi staff;
+API dan layar disable/enable Executive sudah tersedia dalam mode demo. Jangan
 mengulang redesign landing atau menganggap build hijau berarti siap produksi.
 
 ### Ringkasan hasil terakhir — bukan klaim seluruh produk selesai
 
-- **Backend terakhir:** 393 tes passed (61,58 detik), termasuk 45 tes kontrak izin baru.
+- **Backend terakhir:** rerun 29 September, 437 tes passed (71,32 detik), termasuk 24 tes membership.
   Ada satu warning deprecation Starlette/httpx yang sudah ada sebelumnya.
-- **Frontend terakhir yang diuji:** typecheck/build dan browser pada increment
+- **Frontend terbaru:** UI Members lulus typecheck dan 12 tes regresi frontend
+  yang sudah ada (tes voice, bukan tes komponen Members). Browser membuktikan
+  disable/login denial/enable/login baru, Finance forbidden, review focus/cancel,
+  konflik dua tab dan refresh. Detail serta batas UI ada pada bukti 29 September.
+  Build produksi kini lulus sampai exit 0, validasi tipe dan 13 halaman statis;
+  smoke HTTP hasil build juga lulus. Ini bukan pengujian ulang seluruh UI/role.
+- **Frontend historis:** typecheck/build dan browser pada increment
   projection v2; ringkasan staff/customer dan portal 360 px diperiksa. Increment
   v4 tidak mengubah frontend; build tersebut dipakai untuk acceptance browser
   customer submit dispute → Finance accept/reply → customer history → Finance reopen.
   Increment izin setelah v4 hanya mengubah backend; tidak ada browser/build ulang.
+  Sebelum push 7f74ca4, typecheck dan 12 tes frontend lulus. Increment backend membership
+  tidak mengubah UI dan tidak menjalankan browser/build frontend ulang.
 - **Data:** v4 diuji pada DB tes dan DB browser sintetis terpisah. Tidak ada migrasi DB
   operasional, deploy, pengiriman provider atau pemrosesan pembayaran nyata.
 - **Perbedaan penting:** tabel promise/dispute sudah terpisah dan semua jalur
@@ -64,7 +74,7 @@ mengulang redesign landing atau menganggap build hijau berarti siap produksi.
 
 | Urutan | Belum selesai | Kriteria selesai berikutnya |
 | --- | --- | --- |
-| 1 — fondasi lanjutan M1 / OP-05 | Membership/session dan kontrak error/idempotency | Izin tindakan Collect tersedia; lanjutkan membership persisten, expiry/revoke, evaluasi hak dari server setiap request dan retry/conflict. Kontrak import/task/ledger mengikuti fiturnya |
+| 1 — OP-05 | Undangan, identitas dan audit anggota | UI list/review/disable/enable/conflict sudah ada; berikutnya invite expiry/revoke/accept, identitas nyata dan audit viewer. Lengkapi pengujian network/error/expired-session UI. Kontrak import/task/ledger mengikuti fiturnya |
 | Paralel — OP-01/03 | Tutup baseline dan matriks UI M0 | Audit diff/route lengkap; role terkait diuji pada 360/768/1440, keyboard/focus, zoom 200%, light/dark dan error/loading |
 | 2 — OP-05 | Akun dan permissions nyata | Invite anggota, expiry/revoke, company/department/record checks; bukan login demo |
 | 3 — OP-06/07 | Invoice nyata dan identitas billing contact | Import preview/error/duplicate/retry, validasi saldo/currency, verifikasi kontak dan session/history isolation |
@@ -83,9 +93,128 @@ metode verifikasi kontak, sender, hosting/retention, reviewer pilot, deadline da
 Owner dan estimasi per ticket belum ditetapkan; tabel ini tidak menjanjikan tanggal rilis.
 
 Bagian bukti per increment di bawah bersifat kronologis. Kalimat “berikutnya” pada
-increment lama adalah sisa pekerjaan saat itu; checklist di atas dan bukti v4
+increment lama adalah sisa pekerjaan saat itu; checklist di atas dan bukti increment
 terakhir mengesampingkannya. Tanggal bukti lama dipertahankan, bukan hasil tes ulang
 pada pembaruan dokumentasi ini.
+
+### Pemulihan build produksi — 29 September 2026
+
+- Trace percobaan terhenti memuat 4.541 entri modul Phosphor. Beberapa komponen
+  masih memakai named imports dari indeks paket; konfigurasi Next belum memasukkan
+  paket ini ke `experimental.optimizePackageImports`.
+- `apps/web/next.config.ts` kini mengoptimalkan `@phosphor-icons/react` dan indeks
+  SSR-nya. Tidak menghapus ikon/fitur, menonaktifkan typecheck, menaikkan heap, atau
+  mengubah dependency. Pendekatan sesuai [panduan resmi Phosphor](https://github.com/phosphor-icons/react)
+  dan [Next.js](https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports).
+- Percobaan pertama setelah perbaikan: compile 23,4 detik; trace memuat 118 entri
+  Phosphor. Ini jumlah entri trace, bukan ukuran bundle atau benchmark cold-cache
+  yang terkontrol. Handle terminal kemudian tidak tersedia, sehingga tidak dipakai
+  sebagai bukti exit final.
+- Rerun dengan log tersimpan: **exit 0**, compile 15,0 detik, validasi tipe lulus,
+  **13/13 halaman statis** selesai termasuk Members (First Load JS 141 kB).
+  Log lokal: `.codex-tmp/members-build-optimized.log`; output `.next-members-check`.
+- `next start` lokal berhasil; HTTP `/`, `/login`, `/workspace/members` mengembalikan
+  200 HTML. Ini smoke serving anonim, bukan bukti login/aksi Members pada production
+  server. Browser flow sebelumnya tetap bukti terpisah. 12 tes frontend diulang: lulus.
+- Impor katalog ikon berlebihan terbukti menjadi bottleneck yang dapat diperbaiki;
+  angka puncak RAM setelah optimasi belum diukur. Gate build ditutup, kesiapan pilot
+  tetap terbuka. Full backend tidak diulang lagi karena increment ini konfigurasi web saja.
+
+### Bukti UI Members — 29 September 2026
+
+- Route `/workspace/members` dan navigasi khusus Executive memakai Button/Input/Textarea
+  BoardUI yang sudah terpasang, semantic tokens, serta layout kartu responsif.
+- Daftar/search, proteksi akun sendiri, alasan audit 5–1.000 karakter dan konfirmasi
+  dua langkah tersedia. Draft mengunci refresh/search. Retry memakai request_id dan
+  payload yang sama; setelah aksi, status dibaca ulang, bukan dipercaya dari receipt lama.
+- Browser pada DB `.codex-tmp/members-ui-20260928.db`: Dimas login/register, direct
+  Members ditolak; Anika melihat dua anggota dan akun sendiri terlindungi; disable
+  Dimas menghasilkan Disabled dan login ditolak; enable dari tab kedua menghasilkan
+  Active dan login Finance berhasil kembali. Review tab pertama yang stale ditolak
+  dengan pesan konflik dan tombol refresh status, tanpa menimpa perubahan terbaru.
+- Fokus menuju heading pada review/konfirmasi; cancel mengembalikan fokus ke tombol
+  pemicu (diperbaiki pada increment ini). Catatan kosong menonaktifkan Review change.
+- Lebar aktual 360 dan 768 diperiksa lewat DOM serta screenshot, tanpa horizontal
+  overflow. Lebar DOM 1440 juga tidak overflow, tetapi capture viewport masih terpotong
+  pada lebar surface sebelumnya; jangan klaim acceptance visual 1440 lengkap.
+- TypeScript lulus; 12 tes regresi voice frontend lulus. Percobaan pertama tes
+  terhalang akses sandbox ke package.json TypeScript; rerun berizin lulus tanpa
+  perubahan dependency. Rerun backend khusus membership: **24 passed** (7,12 detik),
+  satu warning deprecation Starlette/httpx. Full backend juga dijalankan ulang:
+  **437 passed** (71,32 detik), satu warning yang sama.
+- Percobaan build awal ke `.next-members-check` **saat itu belum terverifikasi**: dihentikan
+  setelah lebih dari tujuh menit pada tahap compile; worker memakai sekitar 10 GB
+  RAM dan belum memberi hasil akhir. Tidak ada error kompilasi yang dilaporkan
+  sebelum dihentikan. Penyebab konsumsi resource belum ditetapkan; jangan menyebut
+  ini build lulus atau menyimpulkan Members penyebabnya. Output sementara diabaikan Git.
+  **Status terbaru:** percobaan berikutnya sudah lulus setelah optimasi impor ikon;
+  lihat bagian pemulihan build di atas. Kegagalan awal dipertahankan sebagai riwayat.
+- Belum diuji melalui browser: ambiguous network retry, 401 saat review terbuka,
+  dark mode, zoom 200%, serta seluruh matriks role/route. Invite, role editor,
+  audit viewer, identitas produksi dan pemutusan voice/SSE aktif tetap terbuka.
+- Semua perubahan dan bukti lokal; tidak ada push, deploy, migrasi DB operasional
+  atau pengiriman data ke provider pada increment ini.
+
+### Bukti membership staff — 28 September 2026
+
+- Migrasi auth v2 menambah membership `(company_id,user_id)`, status/revision,
+  profil server dan audit perubahan. Tidak membuat akun saat startup. Membership
+  demo hanya didaftarkan saat penerbitan sesi setelah login demo yang berhasil;
+  data existing tidak ditimpa dan akun disabled tidak otomatis aktif kembali.
+- Auth membaca profil membership aktif setiap verifikasi sesi dan login. Profil
+  baru hanya berasal dari identitas demo server, bukan role/company dari browser.
+  Ini belum provisioning akun nyata atau dukungan login multi-company.
+- `GET /v1/auth/members`: daftar anggota yang sudah terdaftar di perusahaan actor,
+  tanpa token/hash/password; Executive aktif saja. Daftar ini bukan semua kartu
+  akun demo, karena akun yang belum login belum mempunyai membership.
+- `POST /v1/auth/members/{user_id}/status`: Executive mengirim request_id UUID,
+  active/disabled, expected_revision positif, note dan confirmation boolean true.
+  Self-change ditolak agar Executive aktif tidak mengunci dirinya sendiri.
+  Tidak boleh mengubah company atau role lewat body request.
+- Disable, pencabutan semua sesi anggota, increment revision dan audit dilakukan
+  atomik. Enable tidak menghidupkan sesi lama. Exact retry mengembalikan receipt
+  perubahan lama, bukan status terkini; UI harus refresh daftar setelah aksi.
+  Body berbeda pada request_id sama, revision stale dan no-op ditolak dengan 409.
+  Actor tanpa hak 403, target di luar company/tidak ada 404, body invalid 422.
+- Upgrade dari auth v1 mencabut sesi lama sekali saat migrasi, tanpa menghapus
+  record. Staff perlu login ulang; sesi lama tidak hidup kembali setelah login baru.
+  Backup DB sebelum startup; pengujian hanya memakai DB sintetis.
+- Tes mencakup dua sesi staff, disable/enable/retry, login ulang, restart, perubahan
+  profil server, lintas company, actor stale, rollback saat audit gagal, race
+  login/disable dan pencegahan profil awal dengan role yang ditingkatkan.
+- Focused membership + voice tools: **37 passed** (10,04 detik). Full backend:
+  **437 passed** (77,44 detik), satu warning deprecation Starlette/httpx.
+  Rerun pertama menemukan 13 setup error di fixture voice yang belum menginisialisasi
+  auth; fixture diperbaiki tanpa fallback auth dan regresi penuh kemudian lulus.
+- Batas: **backend/API saja**, belum UI anggota, invitation, role editor, provider
+  identitas produksi, pagination daftar, atau pemutusan voice/SSE aktif. Production
+  tetap fail-closed. Tidak ada browser acceptance baru, deployment, atau push baru.
+- Graphify diperbarui AST-only setelah penelusuran auth; semantik docs belum diulang.
+
+### Bukti sesi staff — 28 September 2026
+
+- Migrasi scope `auth` v1 menambah `auth_sessions` tanpa seed akun, menghapus data,
+  atau mengubah migrasi Collect. Init ulang mempertahankan sesi dan revocation.
+- Login demo sekarang menghasilkan token acak per sesi; hanya digest HMAC yang
+  disimpan di SQLite. Token terikat secret server, user dan company. Verifikasi
+  membaca sesi aktif dari DB dan identitas demo server, bukan role dalam cookie.
+- Logout mencabut sesi server sebelum menghapus cookie. Mengulang logout dengan
+  cookie kosong/invalid/revoked tetap aman; sesi perangkat lain tidak ikut dicabut.
+  Sesi kedaluwarsa ditolak tepat pada batas expiry. Sesi valid dan revocation
+  bertahan setelah restart dan berlaku lintas instance yang memakai DB sama.
+- **Perubahan kompatibilitas:** cookie signed/stateless versi lama ditolak.
+  Staff perlu login ulang setelah upgrade. Backup DB sebelum startup karena ada
+  migrasi schema auth baru; belum diterapkan pada DB operasional dalam pekerjaan ini.
+- Focused auth/startup/Collect voice: **57 passed** (13,84 detik), dengan warning
+  Starlette/httpx yang sudah ada. Bukti HTTP memakai TestClient dan DB sintetis;
+  tidak ada browser acceptance baru atau provider call.
+  Full backend: **413 passed** (122,52 detik), satu warning yang sama.
+- Batas: ini baru fondasi sesi, **bukan membership/invite atau auth produksi**.
+  Tidak ada daftar perangkat/admin revoke/logout-all. Koneksi WebSocket/SSE yang
+  sudah terbuka tidak otomatis diputus oleh logout; request/handshake berikutnya
+  memeriksa sesi lagi. Penanganan koneksi aktif dan audit admin masih backlog OP-05.
+- Graphify membantu menemukan alur auth/logout dan diperbarui AST-only sesudah
+  perubahan kode; semantik dokumen tidak dibangun ulang.
 
 ### Bukti fondasi izin Collect — 26 September 2026
 

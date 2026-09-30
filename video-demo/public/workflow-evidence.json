@@ -1,0 +1,261 @@
+{
+  "mode": "synthetic demo",
+  "transport": "real local HTTP API",
+  "checks": [
+    "Customer promise -> staff acceptance -> customer-visible outcome; outstanding amount unchanged",
+    "Reviewed Sales discovery -> internal follow-up task recorded",
+    "Care staff denied Finance access"
+  ],
+  "invoiceBefore": {
+    "invoice": {
+      "id": "INV-8821",
+      "customer_name": "Atlas Studio",
+      "description": "Annual workspace equipment contract",
+      "amount_cents": 1480000,
+      "currency": "USD",
+      "due_date": "2026-08-23",
+      "po_number": "PO-2048",
+      "status": "overdue",
+      "balance_status": "outstanding",
+      "promise_status": "none",
+      "dispute_status": "none"
+    },
+    "actions": []
+  },
+  "customerRequest": {
+    "kind": "promise",
+    "note": "We can pay USD 1,000 next Wednesday. Please confirm this payment plan.",
+    "amount_cents": 100000,
+    "promised_date": "2026-10-07",
+    "created_at": "2026-09-30T02:14:14.983086+00:00",
+    "id": "c60a6703-77ca-47de-adbf-1be57890f8f7",
+    "status": "pending"
+  },
+  "staffQueue": [
+    {
+      "kind": "promise",
+      "note": "We can pay USD 1,000 next Wednesday. Please confirm this payment plan.",
+      "amount_cents": 100000,
+      "promised_date": "2026-10-07",
+      "created_at": "2026-09-30T02:14:14.983086+00:00",
+      "id": "c60a6703-77ca-47de-adbf-1be57890f8f7",
+      "status": "pending"
+    }
+  ],
+  "review": {
+    "kind": "promise",
+    "note": "We can pay USD 1,000 next Wednesday. Please confirm this payment plan.",
+    "amount_cents": 100000,
+    "promised_date": "2026-10-07",
+    "created_at": "2026-09-30T02:14:14.983086+00:00",
+    "id": "c60a6703-77ca-47de-adbf-1be57890f8f7",
+    "status": "accepted",
+    "resolution_note": "Accepted. We have recorded your USD 1,000 commitment and will follow up after the agreed date."
+  },
+  "customerOutcome": {
+    "invoice": {
+      "id": "INV-8821",
+      "customer_name": "Atlas Studio",
+      "description": "Annual workspace equipment contract",
+      "amount_cents": 1480000,
+      "currency": "USD",
+      "due_date": "2026-08-23",
+      "po_number": "PO-2048",
+      "status": "promised",
+      "balance_status": "outstanding",
+      "promise_status": "recorded",
+      "dispute_status": "none"
+    },
+    "requests": [
+      {
+        "kind": "promise",
+        "note": "We can pay USD 1,000 next Wednesday. Please confirm this payment plan.",
+        "amount_cents": 100000,
+        "promised_date": "2026-10-07",
+        "created_at": "2026-09-30T02:14:14.983086+00:00",
+        "id": "c60a6703-77ca-47de-adbf-1be57890f8f7",
+        "status": "accepted",
+        "resolution_note": "Accepted. We have recorded your USD 1,000 commitment and will follow up after the agreed date."
+      }
+    ]
+  },
+  "invoiceAfter": {
+    "invoice": {
+      "id": "INV-8821",
+      "customer_name": "Atlas Studio",
+      "description": "Annual workspace equipment contract",
+      "amount_cents": 1480000,
+      "currency": "USD",
+      "due_date": "2026-08-23",
+      "po_number": "PO-2048",
+      "status": "promised",
+      "balance_status": "outstanding",
+      "promise_status": "recorded",
+      "dispute_status": "none"
+    },
+    "actions": [
+      {
+        "tenant_id": "nova-tech",
+        "id": "9242311c-871d-4c40-b16f-faea92fcd19d",
+        "invoice_id": "INV-8821",
+        "kind": "promise",
+        "payload": {
+          "amount_cents": 100000,
+          "promised_date": "2026-10-07",
+          "note": "We can pay USD 1,000 next Wednesday. Please confirm this payment plan.",
+          "confirmation": true
+        },
+        "actor_id": "USR-FIN-01",
+        "created_at": "2026-09-30T02:14:15.000158+00:00"
+      }
+    ]
+  },
+  "leadBefore": {
+    "lead": {
+      "id": "LEAD-301",
+      "company_name": "Pine & Paper",
+      "contact_name": "Nadia Putri",
+      "source": "Website inquiry",
+      "status": "new",
+      "revision": 0,
+      "score": 0,
+      "recommendation": "Not assessed",
+      "discovery": null
+    },
+    "actions": []
+  },
+  "leadDiscovery": {
+    "lead": {
+      "id": "LEAD-301",
+      "company_name": "Pine & Paper",
+      "contact_name": "Nadia Putri",
+      "source": "Website inquiry",
+      "status": "reviewed",
+      "revision": 1,
+      "score": 100,
+      "recommendation": "Sales review recommended",
+      "discovery": {
+        "pain_point": "Manual lead follow-up is too slow",
+        "company_size": 50,
+        "monthly_volume": 200,
+        "budget_signal": "allocated",
+        "decision_role": "decision_maker",
+        "timeline": "this_month",
+        "buying_intent": "evaluating",
+        "evidence_note": "Lead confirmed budget and timing"
+      }
+    },
+    "actions": [
+      {
+        "tenant_id": "nova-tech",
+        "id": "810aae7c-427f-4b0c-9580-09536e28317a",
+        "lead_id": "LEAD-301",
+        "kind": "discovery",
+        "payload": {
+          "pain_point": "Manual lead follow-up is too slow",
+          "company_size": 50,
+          "monthly_volume": 200,
+          "budget_signal": "allocated",
+          "decision_role": "decision_maker",
+          "timeline": "this_month",
+          "buying_intent": "evaluating",
+          "evidence_note": "Lead confirmed budget and timing"
+        },
+        "actor_id": "USR-SALES-01",
+        "created_at": "2026-09-30T02:14:15.104848+00:00"
+      }
+    ]
+  },
+  "leadAfter": {
+    "lead": {
+      "id": "LEAD-301",
+      "company_name": "Pine & Paper",
+      "contact_name": "Nadia Putri",
+      "source": "Website inquiry",
+      "status": "followup_requested",
+      "revision": 2,
+      "score": 100,
+      "recommendation": "Sales review recommended",
+      "discovery": {
+        "pain_point": "Manual lead follow-up is too slow",
+        "company_size": 50,
+        "monthly_volume": 200,
+        "budget_signal": "allocated",
+        "decision_role": "decision_maker",
+        "timeline": "this_month",
+        "buying_intent": "evaluating",
+        "evidence_note": "Lead confirmed budget and timing"
+      }
+    },
+    "actions": [
+      {
+        "tenant_id": "nova-tech",
+        "id": "810aae7c-427f-4b0c-9580-09536e28317a",
+        "lead_id": "LEAD-301",
+        "kind": "discovery",
+        "payload": {
+          "pain_point": "Manual lead follow-up is too slow",
+          "company_size": 50,
+          "monthly_volume": 200,
+          "budget_signal": "allocated",
+          "decision_role": "decision_maker",
+          "timeline": "this_month",
+          "buying_intent": "evaluating",
+          "evidence_note": "Lead confirmed budget and timing"
+        },
+        "actor_id": "USR-SALES-01",
+        "created_at": "2026-09-30T02:14:15.104848+00:00"
+      },
+      {
+        "tenant_id": "nova-tech",
+        "id": "8b900512-4a82-4158-afbf-0459518c37db",
+        "lead_id": "LEAD-301",
+        "kind": "followup",
+        "payload": {
+          "due_date": "2026-10-01",
+          "note": "Offer a product demo focused on lead follow-up."
+        },
+        "actor_id": "USR-SALES-01",
+        "created_at": "2026-09-30T02:14:15.141196+00:00"
+      }
+    ]
+  },
+  "careDashboard": {
+    "tenant_id": "nova-tech",
+    "company_name": "NovaTech",
+    "conversations_total": 0,
+    "ai_resolved": 0,
+    "waiting_handoffs": 0,
+    "audited_tool_executions": 0,
+    "customers_total": 3,
+    "conversations": [],
+    "handoffs": [],
+    "customers": [
+      {
+        "id": "CUS-3308",
+        "name": "Budi Santoso",
+        "email": "budi.santoso@example.com",
+        "phone": "+62 812 4400 3308",
+        "segment": "Standard"
+      },
+      {
+        "id": "CUS-1047",
+        "name": "Maya Pranoto",
+        "email": "maya.pranoto@example.com",
+        "phone": "+62 812 4400 1047",
+        "segment": "NovaPlus"
+      },
+      {
+        "id": "CUS-2091",
+        "name": "Rina Setiawan",
+        "email": "rina.setiawan@example.com",
+        "phone": "+62 812 4400 2091",
+        "segment": "Business"
+      }
+    ]
+  },
+  "guide": {
+    "text": "In Collect, Operra helps you follow up on invoices by selecting a record to review its balance and due date. Staff can capture payment commitments or blockers through input or browser voice on seeded data like NovaTech. Please note, this guide does not collect money, call customers, or update a real CRM. Our next step is to demonstrate the specific review or proposal flow for a sample invoice.",
+    "section": "collect"
+  }
+}

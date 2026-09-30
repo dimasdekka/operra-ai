@@ -66,7 +66,14 @@ access-management/customer-review capabilities; Finance Manager or Executive mus
 also have the Finance department and nonempty user/company identity. Voice checks
 the outcome capability and session ownership. Tenant and actor IDs come from the
 authenticated user, never from the browser. This policy is not persistent company
-membership or production authentication. Latest backend suite: 393 passed.
+membership or production authentication. Staff sessions now persist with expiry
+and server-side logout; old stateless cookies require login again. Latest backend
+suite is recorded in the execution plan. Auth v2 now resolves the current membership
+profile and blocks disabled staff; Executive status APIs revoke their sessions.
+Executive member-management UI now provides search, reviewed disable/enable and
+stale-change recovery; invitations remain pending. Active voice connections are
+not automatically closed on logout or disable. Auth v1 sessions require login again
+after the membership migration.
 
 ## Business rules
 

@@ -31,6 +31,6 @@ def build_container(repository: SQLiteCompanyRepository, auth_secret: str, *, de
         sessions=sessions,
         executor=executor,
         care_flow=CareFlowService(executor, events, repository),
-        auth=AuthService(auth_secret, enabled=demo_mode),
+        auth=AuthService(auth_secret, database_path=repository.database_path, enabled=demo_mode),
         demo_mode=demo_mode,
     )

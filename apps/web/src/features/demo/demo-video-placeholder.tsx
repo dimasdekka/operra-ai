@@ -9,7 +9,7 @@ export function DemoVideoPlaceholder({ topic, speaking }: { topic: Topic; speaki
   const content = topics[topic];
   return <div className="relative flex aspect-video max-h-[55dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border-button-default bg-background-secondary-default" aria-label="Demo video placeholder">
     <header className="flex items-center justify-between gap-4 px-5 py-4 text-caption-1-regular text-text-secondary">
-      <span>Operra workspace</span><span>Video placeholder</span>
+      <span>Operra workspace</span>
     </header>
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-8 text-center">
       <p className="text-caption-1-semibold text-text-secondary">{content.label}</p>
