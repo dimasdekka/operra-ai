@@ -1,0 +1,37 @@
+.office-island-host { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.office-island-host > .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0; }
+.stage:has(.operra-island) .stage-header .convo-chip { display:none; }
+.office .operra-island { position: absolute; top: 14px; z-index: 30; pointer-events: none; }
+.office .operra-island .live-island { pointer-events: auto; color: var(--text); cursor: default; }
+.operra-island .live-island-camera { display: none; }
+.operra-island .live-island-overlay { pointer-events: auto; }
+.operra-island .live-island::after { border-radius: inherit; }
+.island-trigger { width: 100%; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 17px; border: 0; color: inherit; background: none; cursor: pointer; font: 560 12px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+.island-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; letter-spacing: -.015em; }
+.island-indicator { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #72a489; box-shadow: 0 0 0 4px rgb(114 164 137 / .12); }
+.island-indicator.is-sharing { background: #3977bd; box-shadow: 0 0 0 4px rgb(57 119 189 / .12); }
+.island-indicator.is-recording { background: #c95d64; box-shadow: 0 0 0 4px rgb(201 93 100 / .12); }
+.island-indicator.is-connecting { background: #ba9458; animation: island-pulse 1.5s ease-in-out infinite; }
+.island-details { padding: 15px 18px; height: 100%; color: var(--text); font-size: 12px; }
+.island-details header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.island-eyebrow { color: var(--muted); font-size: 9px; font-weight: 650; letter-spacing: .12em; }
+.island-details h2 { margin: 4px 0 0; font-size: 17px; line-height: 1.25; letter-spacing: -.035em; font-weight: 600; }
+.island-details p { margin: 7px 0; color: var(--muted); line-height: 1.4; font-size: 11px; white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.island-collapse { padding: 5px; border: 0; border-radius: 50%; color: var(--text-2); background: var(--hover); cursor: pointer; }
+.island-people { display: flex; justify-content: space-between; gap: 12px; padding: 0 0 10px; color: var(--muted); font-size: 10px; }
+.island-people span:last-child { max-width: 70%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.island-actions { display: flex; gap: 7px; }
+.island-actions button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 7px; color: var(--text-2); background: var(--lg-tint); border: 1px solid var(--lg-line); border-radius: 14px; cursor: pointer; font-size: 10px; }
+.island-actions button:hover { background: var(--hover); }
+.island-actions button { height:38px;padding:8px;transition:background 180ms ease,transform 180ms ease; }
+.island-actions button span:not(.island-record-stop) { display:none; }
+.island-actions button[aria-pressed=true] { color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent); }
+.island-record-stop { width:11px;height:11px;border-radius:3px;background:#c95d64; }
+.island-actions .is-sharing { color: var(--blue); }
+.island-text-action { display: block; margin: 12px auto 0; border: 0; background: transparent; color: var(--blue); font-size: 10px; font-weight: 550; cursor: pointer; }
+.island-details footer { display:flex;justify-content:space-between;gap:12px; }
+.operra-island :is(button):focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+@keyframes island-pulse { 50% { opacity: .4; } }
+@media (max-width:1100px) { .office .operra-island { left:12px;right:auto;width:190px;--small-width:186px!important; } .office .operra-island:has(.island-details) { width:calc(100% - 24px); } }
+@media (max-width:650px) { .office-island-host { top:52px; } }
+@media (prefers-reduced-motion:reduce) { .operra-island,.operra-island * { animation:none!important;transition:none!important; } .operra-island .live-island { width:var(--small-width);height:var(--small-height); } .operra-island:has(.island-details) .live-island { width:var(--large-width);height:var(--large-height);border-radius:var(--large-radius); } }

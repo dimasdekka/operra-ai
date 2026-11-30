@@ -1,2 +1,0 @@
-"""Operra API package."""
-

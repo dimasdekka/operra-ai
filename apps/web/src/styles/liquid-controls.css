@@ -1,0 +1,64 @@
+/* OriginOS 7 / ColorOS 17 light and material reference; native web interactions. */
+:root {
+  --control-surface: color-mix(in srgb, var(--lg-solid) 82%, transparent);
+  --control-edge: color-mix(in srgb, var(--lg-edge) 85%, transparent);
+  --control-ease: cubic-bezier(.2,.85,.2,1);
+}
+.dropdown { min-width: 0; }
+:root[data-glass-finish=clear] { --control-surface: color-mix(in srgb,var(--lg-solid) 74%,transparent); }
+:root[data-glass-finish=frosted] { --control-surface: color-mix(in srgb,var(--lg-solid) 92%,transparent); }
+.dropdown-trigger, .modal .dropdown-trigger, .office .dropdown-trigger, .modal.settings .dropdown-trigger {
+  position: relative; min-height: 42px; padding: 10px 13px; gap: 16px;
+  border: 1px solid var(--lg-line); border-radius: 15px;
+  background: var(--lg-tint);
+  box-shadow: inset 0 1px 0 var(--highlight);
+  color: var(--lg-ink); font: 500 12px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -.01em; cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 200ms ease, transform 240ms var(--control-ease);
+}
+.dropdown-trigger:hover:not(:disabled) { border-color: var(--lg-accent); background: var(--hover); }
+.dropdown-trigger:active:not(:disabled) { transform: scale(.985); }
+.dropdown-trigger[aria-expanded=true], .office .dropdown-trigger[aria-expanded=true] {
+  border-color: color-mix(in srgb, var(--lg-accent) 45%, transparent);
+  background: var(--lg-surface); box-shadow: 0 0 0 3px color-mix(in srgb,var(--lg-accent) 15%,transparent), inset 0 1px 0 var(--highlight);
+}
+.dropdown-trigger:focus-visible { outline: 2px solid var(--lg-accent); outline-offset: 3px; }
+.dropdown-trigger > .ico { width: 15px; height: 15px; opacity: .7; transition: transform 300ms var(--control-ease), opacity 180ms ease; }
+.dropdown-trigger[aria-expanded=true] > .ico { transform: rotate(180deg); opacity: 1; }
+.dropdown-panel, .modal .dropdown-panel {
+  inset: auto; margin: 0; box-sizing: border-box; padding: 7px;
+  z-index: 1000; overflow: auto; overscroll-behavior: contain;
+  background: var(--control-surface) !important;
+  border: 1px solid var(--control-edge) !important; border-radius: 21px;
+  color: var(--lg-ink); box-shadow: var(--control-shadow) !important;
+  -webkit-backdrop-filter: var(--lg-backdrop); backdrop-filter: var(--lg-backdrop);
+  font: 400 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -.01em;
+}
+.dropdown-panel::backdrop { background: transparent; pointer-events: none; }
+.dropdown-panel.is-open { animation: control-open 320ms var(--control-ease) both; }
+.dropdown-panel.is-closing { animation: control-close 170ms ease-in both; pointer-events: none; }
+@keyframes control-open { from { opacity: 0; transform: translateY(-5px) scale(.965); } to { opacity: 1; transform: none; } }
+@keyframes control-close { to { opacity: 0; transform: scale(.975); } }
+.dropdown-option { min-height: 40px; padding: 10px 12px; gap: 14px; border: 1px solid transparent; border-radius: 14px; color: var(--lg-ink); font-weight: 450; transition: background-color 160ms ease, border-color 160ms ease, transform 220ms var(--control-ease); }
+.dropdown-option-label { white-space: normal; overflow-wrap: anywhere; }
+.dropdown-option.is-highlighted { background: color-mix(in srgb,var(--lg-accent) 8%,transparent); }
+.dropdown-option[aria-selected=true] { background: color-mix(in srgb,var(--lg-accent) 10%,transparent); color: var(--lg-accent); font-weight: 600; border-color: color-mix(in srgb,var(--lg-accent) 8%,transparent); }
+.dropdown-option[aria-selected=true].is-highlighted { background: color-mix(in srgb,var(--lg-accent) 15%,transparent); }
+.dropdown-option:not([aria-disabled=true]):active { transform: scale(.985); }
+.dropdown-option[aria-disabled=true] { opacity: .4; }
+.dropdown-check { color: var(--lg-accent); width: 19px; height: 19px; border-radius: 50%; }
+.dropdown-option[aria-selected=true] .dropdown-check { background: color-mix(in srgb,var(--lg-accent) 12%,transparent); }
+.dropdown-group { padding: 13px 12px 6px; color: var(--lg-muted); font-size: 10px; font-weight: 600; letter-spacing: .05em; }
+.dropdown-group:not(:first-child) { border-top: 1px solid var(--lg-line); }
+.popover, .sa-pop {
+  border-radius: 21px; color: var(--lg-ink); font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background: var(--control-surface) !important; border-color: var(--control-edge) !important;
+  box-shadow: var(--control-shadow) !important;
+}
+:is(.popover,.sa-pop) :is(.menu-row,.menu-item,.menu-sub,.sa-menu-row) { border-radius: 12px; transition: background-color 160ms ease, color 160ms ease, transform 220ms var(--control-ease); }
+:is(.popover,.sa-pop) :is(.menu-row,.menu-item,.menu-sub,.sa-menu-row):hover { background: var(--lg-tint); }
+@media(prefers-reduced-transparency:reduce) { .dropdown-panel,.popover,.sa-pop { background: var(--lg-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@supports not (backdrop-filter:blur(1px)) { .dropdown-panel,.popover,.sa-pop { background: var(--lg-solid) !important; } }
+@media(prefers-contrast:more) { .dropdown-trigger,.dropdown-panel { border-color: var(--lg-ink) !important; } .dropdown-panel { background: var(--lg-solid) !important; backdrop-filter: none; } }
+@media(prefers-reduced-motion:reduce) { .dropdown-trigger,.dropdown-trigger > .ico,.dropdown-option { transition: none; } .dropdown-panel.is-open,.dropdown-panel.is-closing { animation: none; } }

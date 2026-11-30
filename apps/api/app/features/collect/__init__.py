@@ -1,1 +1,0 @@
-"""Accounts receivable feature."""

@@ -1,12 +1,42 @@
 {
-  "name": "operra",
+  "name": "oppera-monorepo",
   "private": true,
-  "packageManager": "pnpm@10.15.1",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "dev:web": "pnpm --filter @operra/web dev",
-    "build:web": "pnpm --filter @operra/web build",
-    "test:web": "pnpm --filter @operra/web test",
-    "typecheck": "pnpm --filter @operra/contracts typecheck && pnpm --filter @operra/web typecheck"
+    "dev:3d": "node scripts/dev.mjs",
+    "dev:web": "pnpm --filter web dev",
+    "dev:server": "node scripts/dev-server.mjs",
+    "test:3d": "node scripts/tests/check-3d-poses.mjs && node scripts/tests/check-dynamic-land.mjs && node scripts/tests/check-office-3d.mjs && node scripts/tests/check-office-3d-editor.mjs && node scripts/tests/check-dynamic-land-browser.mjs",
+    "build": "pnpm --filter web build && cargo build --release --manifest-path apps/server/Cargo.toml",
+    "build:web": "pnpm --filter web build",
+    "build:server": "cargo build --release --manifest-path apps/server/Cargo.toml",
+    "typecheck": "pnpm --filter web typecheck",
+    "test:docs": "node scripts/tests/check-documentation.mjs",
+    "test:map": "node scripts/tests/check-map.mjs",
+    "test:build": "node scripts/tests/check-build.mjs",
+    "test:desks": "node scripts/tests/check-desks.mjs",
+    "test:motion": "node scripts/tests/check-motion.mjs",
+    "test:walls": "node scripts/tests/check-walls.mjs",
+    "check:server": "cargo check --manifest-path apps/server/Cargo.toml",
+    "test:3d:poses": "node scripts/tests/check-3d-poses.mjs",
+    "test:land": "node scripts/tests/check-dynamic-land.mjs",
+    "test:land:browser": "node scripts/tests/check-dynamic-land-browser.mjs",
+    "test:wardrobe": "node scripts/tests/check-wardrobe.mjs",
+    "test:liquid": "node scripts/tests/check-wardrobe.mjs && node scripts/tests/check-liquid-wardrobe.mjs",
+    "test": "pnpm test:unit",
+    "test:unit": "pnpm test:structure && pnpm test:assets && pnpm test:map && pnpm test:build && pnpm test:desks && pnpm test:motion && pnpm test:walls && pnpm test:3d:poses && pnpm test:land && pnpm test:wardrobe && pnpm test:social && pnpm test:profile && pnpm test:rig && pnpm test:dropdowns && pnpm test:displays && pnpm test:glass",
+    "test:browser": "pnpm test:3d && pnpm test:liquid",
+    "test:structure": "node scripts/tests/check-structure.mjs",
+    "test:assets": "node scripts/tests/check-assets.mjs",
+    "test:social": "node scripts/tests/check-social.mjs",
+    "test:profile": "node scripts/tests/check-profile.mjs",
+    "test:rig": "node scripts/tests/check-character-rig.mjs",
+    "test:dropdowns": "node scripts/tests/check-dropdowns.mjs",
+    "test:displays": "node scripts/tests/check-live-displays.mjs && node scripts/tests/check-office-devices.mjs",
+    "test:glass": "node scripts/tests/check-glass-island.mjs"
   }
 }

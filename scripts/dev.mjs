@@ -1,39 +1,117 @@
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { resolve } from "node:path";
-import { assertPortAvailable } from "./dev-ports.mjs";
+import { spawn } from "node:child_process"
+import { dirname, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { createServer } from "node:net"
+import { mkdir, open, readFile, unlink } from "node:fs/promises"
+import { setTimeout as delay } from "node:timers/promises"
 
-const root = fileURLToPath(new URL("../", import.meta.url));
-const windows = process.platform === "win32";
-const python = resolve(root, windows ? ".venv/Scripts/python.exe" : ".venv/bin/python");
-if (!existsSync(python)) {
-  console.error("Python environment missing. Follow the installation steps in README.md first.");
-  process.exit(1);
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
+const lockPath = resolve(root, ".local/dev-start.lock")
+const children = new Set()
+let stopping = false, ownsLock = false
+
+async function releaseLock() {
+  if (ownsLock) { ownsLock = false; await unlink(lockPath).catch(() => {}) }
 }
-const apiEnv = existsSync(resolve(root, "apps/api/.env")) ? ["--env-file", ".env"] : [];
-try {
-  await Promise.all([assertPortAvailable(3000), assertPortAvailable(8000)]);
-} catch (error) {
-  console.error(error.message);
-  process.exit(1);
-}
-const api = spawn(python, ["-m", "uvicorn", "app.main:app", "--port", "8000", ...apiEnv], { cwd: resolve(root, "apps/api"), stdio: "inherit" });
-// Pin the origin: silently switching ports breaks the API's voice origin check.
-const web = spawn(process.execPath, [resolve(root, "apps/web/node_modules/next/dist/bin/next"), "dev", "--port", "3000"], { cwd: resolve(root, "apps/web"), stdio: "inherit" });
-let closing = false;
-function close(code = 0) {
-  if (closing) return;
-  closing = true;
-  for (const child of [api, web]) {
-    if (windows && child.pid) spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-    else child.kill("SIGTERM");
+async function terminate(child) {
+  if (!child.pid || child.exitCode !== null) return
+  if (process.platform !== "win32") {
+    try { process.kill(-child.pid, "SIGTERM") } catch { child.kill("SIGTERM") }
+    return
   }
-  process.exitCode = code;
+  await new Promise(done => {
+    const killer = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
+    killer.once("error", () => { child.kill(); done() }); killer.once("exit", done)
+  })
 }
-for (const child of [api, web]) {
-  child.on("error", error => { console.error(error.message); close(1); });
-  child.on("exit", code => { if (!closing) close(code ?? 1); });
+async function stop(code = 0) {
+  if (stopping) return
+  stopping = true
+  await Promise.all([...children].map(terminate)); await releaseLock(); process.exit(code)
 }
-process.on("SIGINT", () => close());
-process.on("SIGTERM", () => close());
+process.once("SIGINT", () => void stop())
+process.once("SIGTERM", () => void stop())
+
+async function isOppera(port) {
+  try {
+    const route = port === 3004 ? "/health" : "/__office/instance"
+    const response = await fetch(`http://127.0.0.1:${port}${route}`, { signal: AbortSignal.timeout(1500) })
+    if (response.ok) {
+      const data = await response.json().catch(() => null)
+      if (data?.service === (port === 3004 ? "oppera-clean-server" : "oppera-vite")) return true
+    }
+    // Support an already-running checkout from before the instance endpoint existed.
+    if (port === 3003) {
+      const main = await fetch(`http://127.0.0.1:${port}/src/main.tsx`, { signal: AbortSignal.timeout(3000) })
+      const text = await main.text()
+      return main.ok && text.includes("/src/office/Office.tsx") && text.includes("/src/styles/office-3d.css")
+    }
+  } catch {}
+  return false
+}
+function portAvailable(port) {
+  return new Promise((resolve, reject) => {
+    const probe = createServer()
+    probe.once("error", error => error.code === "EADDRINUSE" ? resolve(false) : reject(error))
+    probe.listen(port, "0.0.0.0", () => probe.close(() => resolve(true)))
+  })
+}
+async function acquireLock() {
+  await mkdir(dirname(lockPath), { recursive: true })
+  for (let i = 0; i < 120; i++) {
+    try {
+      const file = await open(lockPath, "wx"); ownsLock = true
+      await file.writeFile(JSON.stringify({ pid: process.pid })); await file.close(); return
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error
+      try {
+        const { pid } = JSON.parse(await readFile(lockPath, "utf8"))
+        try { process.kill(pid, 0) } catch (error) { if (error.code === "ESRCH") { await unlink(lockPath); continue } }
+      } catch {}
+      if (i === 0) console.log("Another OPPERA session is starting. Waiting for it...")
+      await delay(500)
+    }
+  }
+  throw new Error("Another OPPERA startup is still in progress. Wait for its build to finish.")
+}
+async function ensureService(label, port, command, args, cwd = root) {
+  if (await isOppera(port)) { console.log(`Reusing the existing ${label} server on port ${port}.`); return }
+  if (!await portAvailable(port)) {
+    for (let i = 0; i < 12; i++) { if (await isOppera(port)) { console.log(`Reusing the existing ${label} server on port ${port}.`); return }; await delay(250) }
+    throw new Error(`Port ${port} is used by another application. OPPERA did not stop that application.`)
+  }
+  const buffered = label === "Vite"
+  let output = "", startupError = null
+  const child = spawn(command, args, { cwd, env: { ...process.env, PORT: String(port) }, stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit", windowsHide: true, detached: process.platform !== "win32" })
+  children.add(child)
+  let ready = false
+  if (buffered) for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => { if (ready) process.stdout.write(chunk); else output += chunk })
+  child.once("error", error => { startupError = error })
+  child.once("exit", code => {
+    children.delete(child)
+    if (ready && !stopping) { console.error(`${label} stopped. Shutting down the development session.`); void stop(code ?? 1) }
+  })
+  for (let i = 0; i < 600; i++) {
+    if (startupError) throw startupError
+    if (await isOppera(port)) {
+      // A manual Vite startup can win the port after our initial probe.
+      if (child.exitCode !== null) { console.log(`Reusing the existing ${label} server on port ${port}.`); return }
+      if (buffered && /Port \d+ is already in use/.test(output)) { await terminate(child); children.delete(child); console.log(`Reusing the existing ${label} server on port ${port}.`); return }
+      ready = true; if (output) process.stdout.write(output); return
+    }
+    if (child.exitCode !== null) { if (output) process.stderr.write(output); throw new Error(`${label} could not start (exit ${child.exitCode}).`) }
+    await delay(250)
+  }
+  throw new Error(`${label} did not become ready. Check its build output.`)
+}
+async function main() {
+  await acquireLock()
+  try {
+    await ensureService("Rust", 3004, "cargo", ["run", "--locked", "--manifest-path", "apps/server/Cargo.toml"])
+    await ensureService("Vite", 3003, process.execPath, [resolve(root, "apps/web/node_modules/vite/bin/vite.js"), "--host", "0.0.0.0", "--port", "3003"], resolve(root, "apps/web"))
+    const docs = await fetch("http://127.0.0.1:3004/api/docs/pages").then(r => r.ok && r.headers.get("content-type")?.includes("application/json"))
+    if (!docs) console.warn("The running Rust server predates OperraDocs. Restart that server to enable /api/docs/pages.")
+    console.log("OPPERA is ready: http://localhost:3003/app | OperraDocs: http://localhost:3003/docs")
+  } finally { await releaseLock() }
+}
+main().catch(error => { console.error(error.message); void stop(1) })

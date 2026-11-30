@@ -1,0 +1,39 @@
+/* Curved-edge refraction + specular rim. Content never receives an SVG filter. */
+:root { --optical-tint: light-dark(rgb(247 250 253 / .56),rgb(26 34 43 / .76)); --optical-rim: light-dark(rgb(255 255 255 / .9),rgb(255 255 255 / .25)); --optical-blur:3px; }
+.office :is(.sidebar,.build-panel),.modal,.dropdown-panel,.join-card { --optical-tint:light-dark(rgb(247 250 253 / .81),rgb(26 34 43 / .9));--optical-blur:8px; }
+.office .build-panel { --optical-tint:light-dark(rgb(247 250 253 / .94),rgb(26 34 43 / .96));--optical-blur:24px; }
+.office .live-island:has(.island-details) { --optical-tint:light-dark(rgb(247 250 253 / .92),rgb(26 34 43 / .94));--optical-blur:22px; }
+[data-glass-position=relative] { position: relative; }
+:root [data-glass-surface] {
+  isolation: isolate; background: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 1px solid var(--optical-rim) !important;
+  box-shadow: 0 12px 36px rgb(26 44 64 / .10), inset 0 1px rgb(255 255 255 / .7) !important;
+}
+:root [data-glass-surface]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(145deg,rgb(255 255 255 / .22),transparent 45%,rgb(190 213 237 / .08)),var(--optical-tint);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35); backdrop-filter: blur(14px) saturate(1.35);
+}
+:root[data-glass-refraction=on] [data-glass-surface]::before {
+  -webkit-backdrop-filter: var(--glass-lens) blur(var(--optical-blur)) saturate(1.3);
+  backdrop-filter: var(--glass-lens) blur(var(--optical-blur)) saturate(1.3);
+}
+:root [data-glass-surface]::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; border-radius: inherit;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .65),inset -1px -1px 0 rgb(150 179 210 / .2),inset 0 0 8px rgb(255 255 255 / .08);
+}
+:root[data-glass-finish=frosted] [data-glass-surface] { --optical-tint: light-dark(rgb(247 250 253 / .94),rgb(26 34 43 / .96));--optical-blur:14px; }
+.office,.join-screen,.modal { font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; letter-spacing: -.012em; -webkit-font-smoothing: antialiased; }
+.office :is(.sidebar-head,.bp-head,.modal-head) { background: transparent; }
+.office :is(.toolbar,.map-controls,.popover,.build-panel) { transition: box-shadow 240ms ease,border-color 240ms ease; }
+.office :is(.tb-btn,.mc-btn,.bp-tool,.rail-btn,.btn):active { transform: scale(.96); }
+.office :is(button,input,textarea,[role=combobox]):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  :root { --optical-tint: var(--panel); }
+  :root [data-glass-surface] { --optical-tint:var(--panel);border-color:var(--border-strong)!important; }
+  :root [data-glass-surface]::before { -webkit-backdrop-filter:none!important;backdrop-filter:none!important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .office :is(button,.popover,.dropdown-panel,.toolbar,.map-controls) { animation:none!important;transition:none!important; }
+}

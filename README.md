@@ -1,144 +1,94 @@
-# Operra AI
+# OPERRA
 
-A governed AI workforce prototype for customer support, collections and sales.
-Operra connects customer conversations to scoped business tools, saved records
-and staff review using AssemblyAI Voice Agent API and LLM Gateway.
+An editable 3D office with animated characters, desk claims, chat, meetings and calendar integration. This branch (`operra-new`) uses React/Vite, Three.js and a Rust realtime server. The application runs directly from this repository root.
 
-## Current scope
+## Start
 
-- **Care:** public customer entry, customer matching, conversations, support tools
-  and a staff inbox.
-- **Collect:** private invoice links, customer promises and issues, Finance review,
-  replies, lifecycle records and staff-owned tasks.
-- **Sales:** lead discovery, optional AI drafts, staff review and internal follow-up
-  records.
-- **Company controls:** published Knowledge Base context, agent settings,
-  department permissions, persisted staff sessions and Executive member review.
-
-This is a local prototype with synthetic demo data, not a production release.
-Recruit and Procure are future scope, not implemented agents.
-
-## Important boundaries
-
-- Real microphone conversations and full business-tool acceptance still need
-  verification. Mocked tests do not prove live provider readiness.
-- The latest recorded Open Demo text guide and Care refund lookup encountered
-  AI-provider access failures. Those failures are shown, not replaced with fake success.
-- A Collect payment promise is not a payment. Recording or accepting one does not
-  reduce the outstanding invoice balance.
-- Outgoing phone calls, automatic email delivery, CRM, external calendar bookings
-  and payment reconciliation are not connected.
-- Demo login and customer matching are not production identity verification.
-  Production mode refuses demo access until real identity integration exists.
-- Member disable revokes persisted sessions but does not forcibly close every
-  already-open voice or event connection.
-
-## Repository structure
-
-```text
-apps/web/            Next.js website, customer portals and staff workspaces
-apps/api/            FastAPI business tools, permissions and SQLite storage
-packages/contracts/  Shared TypeScript contracts
-scripts/             Local development launcher and port checks
-docs/                Product workflows, architecture and verification records
-```
-
-Video production, submission covers, slide decks, local AI tooling, graph exports,
-databases and generated build metadata are intentionally excluded from Git.
-They are not required to install, test or run the application.
-
-## Local setup
-
-Requirements: Node.js 20.20.2 (see [.nvmrc](.nvmrc)), pnpm 10.15.1 and Python 3.12+.
-
-From the repository root:
+Requirements: Node.js 24+, pnpm and Rust/Cargo.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e "apps/api[test]"
 pnpm install
-```
-
-Configuration templates are [apps/api/.env.example](apps/api/.env.example) and
-[apps/web/.env.example](apps/web/.env.example). Keep provider credentials on the
-server. Do not commit private environment files.
-
-### Create a new synthetic demo database
-
-Seeding is explicit. Startup does not reset or populate an existing database.
-
-```powershell
-cd apps/api
-..\..\.venv\Scripts\python.exe -m app.seed_demo --database operra.db
-cd ../..
-```
-
-The seed command refuses an existing target. If you already have data, back it up
-and inspect it before startup. Do not delete an existing database to run the seed
-command. Use a different new database path and set `OPERRA_DATABASE_PATH` when needed.
-
-### Start the application
-
-```powershell
 pnpm dev
 ```
 
-The launcher checks that API port 8000 and web port 3000 are available, then starts
-both services. It refuses occupied ports instead of silently choosing another
-origin. Open `http://localhost:3000/login`.
+Open [localhost:3003/app](http://localhost:3003/app). The backend runs on port 3004. `pnpm dev` manages both processes; Ctrl+C stops both. Individual services: `pnpm dev:web` and `pnpm dev:server`. `pnpm dev:3d` is an alias for the same root command.
 
-Separate launch commands:
+## Code structure
 
-```powershell
-# Terminal 1
-cd apps/api
-..\..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+| Path | Responsibility |
+| --- | --- |
+| `apps/web/src/app/` | Landing and offline pages |
+| `apps/web/src/styles/` | Shared UI, calendar and glass themes |
+| `apps/web/src/office/world/` | Map, layouts, navigation, seats, doors and desk claims |
+| `apps/web/src/office/editor/` | Validated object, terrain and area operations |
+| `apps/web/src/office/avatar/` | Appearance rules, formal outfits and profile colors |
+| `apps/web/src/office/scene/` | WebGL scene, camera, geometry, animation and thumbnails |
+| `apps/web/src/office/ui/` | React panels, character studio and projected overlays |
+| `apps/web/src/office/services/` | Calendar and browser service integration |
+| `apps/web/src/office/net/` | Realtime transport |
+| `apps/web/src/shared/` | Frontend protocol types |
+| `apps/server/src/` | Rust application, domain, protocol and persistence |
+| `apps/web/public/assets/3d/` | Character models and credits |
+| `scripts/tests/` | Domain, structure and browser regression checks |
+| `scripts/tools/` | Optional development inspection tools |
+| `data/map-state.json` | Persisted office edits |
 
-# Terminal 2, from repository root
-pnpm dev:web
-```
+The world layer is independent of rendering. A logical map tile occupies one square metre in the scene. Floors, occupancy and server map operations preserve their identifiers so saved office edits remain usable. See [architecture](docs/architecture.md) and [reference review](docs/reference-review.md).
 
-### Demo access
+## Controls and editing
 
-Use **Try a demo account** on the login screen. The seeded password is
-`operra-demo`; this is deliberately local demo authentication.
+- WASD/arrows: move relative to the camera. Click the floor to walk to a point.
+- Right drag: orbit; middle drag: pan; wheel: zoom.
+- Click a chair/desk to approach it; nearby desk badges offer claim/release.
+- B: build; V: select/move; R: rotate supported variants.
+- Delete: remove selection; Ctrl+Z/Ctrl+Y: undo/redo.
+- Build > Rooms: add rooms or open plots, then edit function, bounds, privacy, terrain and labels. The current map is 57 × 51 tiles.
 
-- `anika@novatech.demo`: Executive overview and department workspaces.
-- `raka@novatech.demo`: Customer Service.
-- `dimas@novatech.demo`: Finance.
-- `arman@novatech.demo`: Sales.
+Build > Floor & walls offers Lantai, Gambar tembok, Bukaan pintu, Jendela and Hapus tembok. Click or drag along floor edges for wall tools. Terrain painting leaves walls intact. Restart both services after upgrading the edge-wall protocol.
 
-The customer Care portal is `/care/novatech`, with an embeddable version at
-`/embed/care/novatech`. Collect customer access uses the temporary invoice link
-created by authorized staff.
+There are 139 catalog assets. Character setup offers Male/Female and four formal outfits, with custom skin, hair and clothing colors. Settings > Appearance offers light/dark mode and Clear/Frosted glass finishes.
+
+Completed character setup is remembered in this browser. Reloading `/app`
+automatically enters with that profile and media off. Edit your profile/avatar
+from the office controls. Explicitly leaving shows a compact return card;
+first-time users and incomplete profiles still use the setup flow.
 
 ## Verification
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest apps/api
-pnpm test:web
-pnpm typecheck
+pnpm test
 pnpm build:web
-node --test scripts/dev-ports.test.mjs
+cargo test --locked --manifest-path apps/server/Cargo.toml
 ```
 
-Use the execution plan for dated test results and remaining acceptance work.
-Provider probes are separate from local tests and can send synthetic data externally.
+With `pnpm dev` running in another terminal:
 
-## Documentation
+```powershell
+pnpm test:browser
+```
 
-Start with [Project execution plan](docs/PROJECT_EXECUTION_PLAN.md).
-It distinguishes completed implementation, local checks, browser evidence and
-pending production work.
+Browser tests use a separate headless profile and save screenshots in `.local/test-artifacts/screenshots/`. `OPERRA_TEST_BROWSER` specifies a Chromium executable; `OPERRA_TEST_URL` overrides the frontend URL. The structure check prevents reintroducing the retired renderer and broken imports.
 
-- [Product workflows](docs/PRODUCT_WORKFLOWS.md): customer and staff responsibilities.
-- [Architecture](docs/ARCHITECTURE.md): system boundaries.
-- [AssemblyAI voice integration](docs/ASSEMBLYAI_VOICE_INTEGRATION.md): transport and verification limits.
-- [Collect slice](docs/COLLECT_SLICE.md): invoice workflow and payment boundaries.
-- [Sales slice](docs/SALES_SLICE.md): discovery, review and internal follow-up.
-- [Email Studio](docs/EMAIL_STUDIO.md): drafting and delivery boundaries.
-- [M0 execution report](docs/M0_EXECUTION_REPORT.md): historical acceptance evidence.
-- [AI handoff](docs/AI_HANDOFF.md): technical context and historical implementation notes.
+Camera/microphone and Google Calendar require device permissions and provider configuration. The development command does not create OAuth credentials.
 
-Older planning documents describe product intent, not proof that every proposed
-feature is implemented or production-ready.
+## Chat and inviting teammates
+
+Restart `pnpm dev` after updating the realtime backend. Open **Invite people**
+or **Undang rekan** to choose and copy an office link. In development, the dialog
+discovers LAN addresses: choose the IP on your shared Wi-Fi for another device.
+`localhost` only opens this computer's office in another tab/browser. For people
+outside your network, host the app at a reachable domain; set
+`VITE_PUBLIC_APP_URL` in `apps/web/.env.local` to its public origin if needed.
+The frontend proxies `/ws` to the backend, so invited users use the same hub.
+HTTPS is required for camera/microphone/screen sharing on remote devices.
+
+Chat supports shared channels, direct messages, nearby conversations, personal
+notes, image attachments, emoji, mentions, search and unread counts. Text/image
+drafts survive switching conversations and temporary disconnects. Reconnection
+uses a private per-visit secret to resume the player id and private history;
+it does not replay old movement or silently queue offline messages.
+
+Channel history is saved in `data/chat-state.json` (up to 300 messages per
+channel within an 8 MB total budget). Direct/nearby history and guest identity
+are session-based: they are not a permanent account inbox. Invite links open
+this shared office; they do not send email or create private memberships.

@@ -1,36 +1,24 @@
 node_modules/
 .next/
-.next-check/
-.next-members-check/
-.codex-tmp/
+out/
 dist/
-.pnpm-store/
-__pycache__/
-.pytest_cache/
-*.py[cod]
-.venv/
-.env
-.env.*
-!.env.example
-apps/api/operra.db
-apps/api/*.db-shm
-apps/api/*.db-wal
-
-# Local tooling, graph exports and generated compiler state.
-.uv-bin/
-.uv-cache/
-.uv-tools/
-graphify-out/
+coverage/
 *.tsbuildinfo
-.codex/
+next-env.d.ts
+.env*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.vercel/
+target/
+.pnpm-store/
+test-results/
+playwright-report/
+scratch/
 
-# Local presentation/video production is not part of the application repository.
-/video-demo/
-/submission-assets/
-/.mcp.json
-
-# Generated Python packaging metadata and local databases.
-*.egg-info/
-*.db
-*.db-shm
-*.db-wal
+.local/
+data/chat-state.json
+data/chat-state.json.tmp
+data/documentation-state.json
+data/documentation-state.json.tmp
