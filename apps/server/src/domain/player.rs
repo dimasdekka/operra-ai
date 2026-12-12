@@ -118,7 +118,11 @@ impl PlayerState {
         }
         if let Some(ref n) = patch.name {
             let cleaned = n.chars().take(32).collect::<String>().trim().to_string();
-            patch.name = Some(if cleaned.is_empty() { self.name.clone() } else { cleaned });
+            patch.name = Some(if cleaned.is_empty() {
+                self.name.clone()
+            } else {
+                cleaned
+            });
             self.name = patch.name.clone().unwrap();
         }
         if let Some(ref st) = patch.status_text {
@@ -155,9 +159,17 @@ impl PlayerState {
 }
 
 impl AvatarLook {
-    fn sanitize_model(&mut self) {
-        if !matches!(self.outfit.as_deref(), None | Some("executive" | "charcoal" | "oxford" | "sand")) { self.outfit = None; }
-        if !matches!(self.model.as_deref(), None | Some("studio-man") | Some("studio-woman")) {
+    pub(crate) fn sanitize_model(&mut self) {
+        if !matches!(
+            self.outfit.as_deref(),
+            None | Some("executive" | "charcoal" | "oxford" | "sand")
+        ) {
+            self.outfit = None;
+        }
+        if !matches!(
+            self.model.as_deref(),
+            None | Some("studio-man") | Some("studio-woman")
+        ) {
             self.model = None;
         }
     }

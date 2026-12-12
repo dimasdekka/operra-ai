@@ -58,7 +58,11 @@ impl FileMapRepository {
                 let (snapshot, path) = {
                     let guard = worker_inner.lock().await;
                     let mut all: Vec<_> = guard.entries.values().cloned().collect();
-                    all.sort_by(|a, b| a.1.execution_rank().cmp(&b.1.execution_rank()).then_with(|| a.0.cmp(&b.0)));
+                    all.sort_by(|a, b| {
+                        a.1.execution_rank()
+                            .cmp(&b.1.execution_rank())
+                            .then_with(|| a.0.cmp(&b.0))
+                    });
                     let ops: Vec<MapOp> = all.into_iter().map(|(_, op)| op).collect();
                     (ops, guard.file_path.clone())
                 };
@@ -87,11 +91,18 @@ impl MapRepository for FileMapRepository {
         // Two clients can upgrade the same legacy snapshot concurrently. Only
         // the first installs a full snapshot; later clients apply their delta.
         let start = if guard.entries.contains_key("mapVersion") {
-            ops.iter().position(|op| matches!(op, MapOp::MigrationPatch)).map(|i| i+1).unwrap_or(0)
-        } else { 0 };
+            ops.iter()
+                .position(|op| matches!(op, MapOp::MigrationPatch))
+                .map(|i| i + 1)
+                .unwrap_or(0)
+        } else {
+            0
+        };
 
         for op in ops.into_iter().skip(start) {
-            if matches!(op, MapOp::MigrationPatch) { continue; }
+            if matches!(op, MapOp::MigrationPatch) {
+                continue;
+            }
             if matches!(op, MapOp::Reset) {
                 guard.entries.clear();
                 applied.push(op);
@@ -119,7 +130,11 @@ impl MapRepository for FileMapRepository {
     async fn snapshot(&self) -> Vec<MapOp> {
         let guard = self.inner.lock().await;
         let mut all: Vec<_> = guard.entries.values().cloned().collect();
-        all.sort_by(|a, b| a.1.execution_rank().cmp(&b.1.execution_rank()).then_with(|| a.0.cmp(&b.0)));
+        all.sort_by(|a, b| {
+            a.1.execution_rank()
+                .cmp(&b.1.execution_rank())
+                .then_with(|| a.0.cmp(&b.0))
+        });
         all.into_iter().map(|(_, op)| op).collect()
     }
 }
@@ -131,7 +146,11 @@ mod tests {
     #[tokio::test]
     async fn edge_snapshot_persists_and_replays_in_schema_order() {
         let path = std::env::temp_dir().join(format!("operra-edges-{}.json", uuid::Uuid::new_v4()));
-        fs::write(&path, r#"[{"k":"floor","x":3,"y":4,"f":"wall"},{"k":"obj","x":5,"y":6,"o":"bookshelf"}]"#).unwrap();
+        fs::write(
+            &path,
+            r#"[{"k":"floor","x":3,"y":4,"f":"wall"},{"k":"obj","x":5,"y":6,"o":"bookshelf"}]"#,
+        )
+        .unwrap();
         let repo = FileMapRepository::new(path.clone());
         assert_eq!(repo.snapshot().await.len(), 2);
         let ops: Vec<MapOp> = serde_json::from_value(serde_json::json!([
@@ -140,25 +159,46 @@ mod tests {
             {"k":"obj","x":5,"y":6,"o":"bookshelf"},
             {"k":"wall","axis":"h","x":3,"y":4,"w":"window"},
             {"k":"wall","axis":"v","x":3,"y":4,"w":null}
-        ])).unwrap();
+        ]))
+        .unwrap();
         repo.apply(ops).await;
         let racing: Vec<MapOp> = serde_json::from_value(serde_json::json!([
             {"k":"reset"}, {"k":"mapVersion","version":2},
             {"k":"floor","x":3,"y":4,"f":"grass"},
             {"k":"migrationPatch"},
             {"k":"wall","axis":"v","x":8,"y":9,"w":"door"}
-        ])).unwrap();
-        let applied=repo.apply(racing).await;
-        assert_eq!(applied.len(),1,"A second upgrading client must only apply its patch");
+        ]))
+        .unwrap();
+        let applied = repo.apply(racing).await;
+        assert_eq!(
+            applied.len(),
+            1,
+            "A second upgrading client must only apply its patch"
+        );
         let expected = serde_json::to_value(repo.snapshot().await).unwrap();
-        assert!(expected.as_array().unwrap().iter().any(|op| op["k"]=="obj" && op["o"]=="bookshelf"));
-        assert!(expected.as_array().unwrap().iter().any(|op| op["w"]=="window"));
+        assert!(expected
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|op| op["k"] == "obj" && op["o"] == "bookshelf"));
+        assert!(expected
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|op| op["w"] == "window"));
         assert_eq!(expected[0]["k"], "mapVersion");
         assert_eq!(expected[1]["f"], "wood");
         tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
         let replay = FileMapRepository::new(path.clone());
-        assert_eq!(serde_json::to_value(replay.snapshot().await).unwrap(), expected);
-        assert!(expected.as_array().unwrap().iter().any(|op| op["k"]=="wall" && op["w"].is_null()));
+        assert_eq!(
+            serde_json::to_value(replay.snapshot().await).unwrap(),
+            expected
+        );
+        assert!(expected
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|op| op["k"] == "wall" && op["w"].is_null()));
         fs::remove_file(path).unwrap();
     }
 }

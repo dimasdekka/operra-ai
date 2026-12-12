@@ -29,7 +29,13 @@ pub struct NewMeeting {
 
 impl NewMeeting {
     pub fn sanitize(self, creator_id: String, creator_name: String) -> Option<Meeting> {
-        let title = self.title.chars().take(80).collect::<String>().trim().to_string();
+        let title = self
+            .title
+            .chars()
+            .take(80)
+            .collect::<String>()
+            .trim()
+            .to_string();
         if title.is_empty() {
             return None;
         }

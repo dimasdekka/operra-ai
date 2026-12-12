@@ -37,6 +37,8 @@
     "test:rig": "node scripts/tests/check-character-rig.mjs",
     "test:dropdowns": "node scripts/tests/check-dropdowns.mjs",
     "test:displays": "node scripts/tests/check-live-displays.mjs && node scripts/tests/check-office-devices.mjs",
-    "test:glass": "node scripts/tests/check-glass-island.mjs"
+    "test:glass": "node scripts/tests/check-glass-island.mjs",
+    "test:ai": "cargo test --locked --manifest-path apps/server/Cargo.toml ai",
+    "test:ai:browser": "node scripts/tests/check-ai-workforce-browser.mjs"
   }
 }

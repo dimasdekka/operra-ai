@@ -107,6 +107,7 @@ function PersonRow({ p }: { p: Avatar }) {
       <div className="person-info">
         <div className="person-name">
           {p.name}
+          {p.id.startsWith('ai:')&&<span className="ai-badge">AI</span>}
           {p.hand && <span aria-label="Hand raised"> ✋</span>}
         </div>
         <div className="person-sub">
@@ -116,9 +117,9 @@ function PersonRow({ p }: { p: Avatar }) {
       </div>
       {!isMe && (
         <div className="person-actions" onClick={(e) => e.stopPropagation()}>
-          <button className="icon-btn sm" title="Wave" aria-label={`Wave at ${p.name}`} onClick={() => wave(p.id)}>
+          {!p.id.startsWith('ai:')&&<button className="icon-btn sm" title="Wave" aria-label={`Wave at ${p.name}`} onClick={() => wave(p.id)}>
             <span aria-hidden>👋</span>
-          </button>
+          </button>}
           <button className="icon-btn sm" title="Message" aria-label={`Message ${p.name}`} onClick={() => openConversation(p.id)}>
             <MessageCircle size={15} />
           </button>

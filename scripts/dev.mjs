@@ -6,6 +6,7 @@ import { mkdir, open, readFile, unlink } from "node:fs/promises"
 import { setTimeout as delay } from "node:timers/promises"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
+try { process.loadEnvFile(resolve(root,".env")) } catch(error) { if(error.code!=="ENOENT")throw error }
 const lockPath = resolve(root, ".local/dev-start.lock")
 const children = new Set()
 let stopping = false, ownsLock = false
@@ -111,6 +112,8 @@ async function main() {
     await ensureService("Vite", 3003, process.execPath, [resolve(root, "apps/web/node_modules/vite/bin/vite.js"), "--host", "0.0.0.0", "--port", "3003"], resolve(root, "apps/web"))
     const docs = await fetch("http://127.0.0.1:3004/api/docs/pages").then(r => r.ok && r.headers.get("content-type")?.includes("application/json"))
     if (!docs) console.warn("The running Rust server predates OperraDocs. Restart that server to enable /api/docs/pages.")
+    const ai=await fetch('http://127.0.0.1:3004/health').then(r=>r.json()).catch(()=>null)
+    if(!ai?.features?.includes('ai-workforce'))console.warn('The running Rust server predates AI workforce. Restart that server to enable /api/ai.')
     console.log("OPPERA is ready: http://localhost:3003/app | OperraDocs: http://localhost:3003/docs")
   } finally { await releaseLock() }
 }

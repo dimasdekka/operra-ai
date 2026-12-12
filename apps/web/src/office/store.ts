@@ -80,6 +80,7 @@ class OfficeStore {
   paletteOpen = false
   settingsOpen = false
   inviteOpen = false
+  aiOpen = false
   preferences: Preferences = { speechBubbles: true, nameLabels: true, unreadBadges: true }
   minimap = true
   /** Stage layout: the map, or a grid of the people you're talking to. */
@@ -274,6 +275,7 @@ class OfficeStore {
     this.meetingMinimized = false
     this.connected = false
     this.inviteOpen = false
+    this.aiOpen = false
     this.build = { ...this.build, open: false, hover: null }
     this.undoDepth = 0
     this.redoDepth = 0

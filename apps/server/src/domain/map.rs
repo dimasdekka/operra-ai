@@ -29,8 +29,15 @@ pub struct AreaDef {
 
 impl AreaDef {
     pub fn sanitize(mut self) -> Option<Self> {
-        if !matches!(self.kind.as_deref(), None | Some("work" | "meeting" | "garden" | "lounge" | "cafe" | "custom")) { self.kind = Some("custom".into()); }
-        if !matches!(self.geometry.as_deref(), None | Some("edges")) { self.geometry = None; }
+        if !matches!(
+            self.kind.as_deref(),
+            None | Some("work" | "meeting" | "garden" | "lounge" | "cafe" | "custom")
+        ) {
+            self.kind = Some("custom".into());
+        }
+        if !matches!(self.geometry.as_deref(), None | Some("edges")) {
+            self.geometry = None;
+        }
         let name = self.name.trim();
         if name.is_empty() {
             return None;
@@ -57,7 +64,14 @@ pub enum MapOp {
     #[serde(rename = "mapVersion")]
     MapVersion { version: u8 },
     #[serde(rename = "wall")]
-    Wall { axis: String, x: i32, y: i32, w: Option<String>, #[serde(default, skip_serializing_if = "Option::is_none")] decor: Option<String> },
+    Wall {
+        axis: String,
+        x: i32,
+        y: i32,
+        w: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        decor: Option<String>,
+    },
     #[serde(rename = "obj")]
     Obj { x: i32, y: i32, o: Option<String> },
     #[serde(rename = "floor")]
@@ -74,10 +88,37 @@ impl MapOp {
     pub fn sanitize(self) -> Option<Self> {
         match self {
             MapOp::MigrationPatch => Some(MapOp::MigrationPatch),
-            MapOp::MapVersion {version} => if version == 2 {Some(MapOp::MapVersion {version})} else {None},
-            MapOp::Wall { axis, x, y, w, decor } => {
-                if !matches!(axis.as_str(), "h" | "v") || x < 0 || x >= MAX_COORD || y < 0 || y >= MAX_COORD || !matches!(w.as_deref(), None | Some("wall" | "window" | "door")) || decor.as_ref().is_some_and(|o| !is_valid_id(o)) { return None; }
-                Some(MapOp::Wall {axis,x,y,w,decor})
+            MapOp::MapVersion { version } => {
+                if version == 2 {
+                    Some(MapOp::MapVersion { version })
+                } else {
+                    None
+                }
+            }
+            MapOp::Wall {
+                axis,
+                x,
+                y,
+                w,
+                decor,
+            } => {
+                if !matches!(axis.as_str(), "h" | "v")
+                    || x < 0
+                    || x >= MAX_COORD
+                    || y < 0
+                    || y >= MAX_COORD
+                    || !matches!(w.as_deref(), None | Some("wall" | "window" | "door"))
+                    || decor.as_ref().is_some_and(|o| !is_valid_id(o))
+                {
+                    return None;
+                }
+                Some(MapOp::Wall {
+                    axis,
+                    x,
+                    y,
+                    w,
+                    decor,
+                })
             }
             MapOp::Obj { x, y, o } => {
                 if x < 0 || x >= MAX_COORD || y < 0 || y >= MAX_COORD {
@@ -117,8 +158,8 @@ impl MapOp {
     pub fn deduplication_key(&self) -> String {
         match self {
             MapOp::MigrationPatch => "migrationPatch".into(),
-            MapOp::MapVersion {..} => "mapVersion".into(),
-            MapOp::Wall {axis,x,y,..} => format!("w:{}:{},{}",axis,x,y),
+            MapOp::MapVersion { .. } => "mapVersion".into(),
+            MapOp::Wall { axis, x, y, .. } => format!("w:{}:{},{}", axis, x, y),
             MapOp::Obj { x, y, .. } => format!("o:{},{}", x, y),
             MapOp::Floor { x, y, .. } => format!("f:{},{}", x, y),
             MapOp::Area { area } => format!("a:{}", area.name),
@@ -129,7 +170,7 @@ impl MapOp {
 
     pub fn execution_rank(&self) -> u8 {
         match self {
-            MapOp::MapVersion {..} => 0,
+            MapOp::MapVersion { .. } => 0,
             MapOp::Floor { .. } => 1,
             MapOp::Obj { .. } => 2,
             MapOp::Wall { .. } => 4,
@@ -149,11 +190,21 @@ mod edge_tests {
             {"k":"wall","axis":"h","x":4,"y":5,"w":"window"},
             {"k":"wall","axis":"v","x":4,"y":5,"w":"wall","decor":"clock"},
             {"k":"wall","axis":"h","x":4,"y":5,"w":null}
-        ])).unwrap();
+        ]))
+        .unwrap();
         let sanitized: Vec<_> = ops.into_iter().map(|op| op.sanitize().unwrap()).collect();
-        assert_ne!(sanitized[0].deduplication_key(), sanitized[1].deduplication_key());
-        assert_ne!(sanitized[1].deduplication_key(), sanitized[2].deduplication_key());
-        assert_eq!(sanitized[1].deduplication_key(), sanitized[3].deduplication_key());
+        assert_ne!(
+            sanitized[0].deduplication_key(),
+            sanitized[1].deduplication_key()
+        );
+        assert_ne!(
+            sanitized[1].deduplication_key(),
+            sanitized[2].deduplication_key()
+        );
+        assert_eq!(
+            sanitized[1].deduplication_key(),
+            sanitized[3].deduplication_key()
+        );
         let replay = serde_json::to_value(&sanitized).unwrap();
         assert!(replay[3]["w"].is_null());
         assert_eq!(replay[2]["decor"], "clock");
@@ -165,9 +216,17 @@ mod edge_tests {
         for json in [
             serde_json::json!({"k":"wall","axis":"z","x":1,"y":2,"w":"wall"}),
             serde_json::json!({"k":"wall","axis":"h","x":-1,"y":2,"w":"wall"}),
-            serde_json::json!({"k":"wall","axis":"h","x":1,"y":2,"w":"unknown"})
-        ] { assert!(serde_json::from_value::<MapOp>(json).unwrap().sanitize().is_none()); }
-        let legacy = serde_json::from_value::<MapOp>(serde_json::json!({"k":"floor","x":1,"y":2,"f":"wall"})).unwrap();
+            serde_json::json!({"k":"wall","axis":"h","x":1,"y":2,"w":"unknown"}),
+        ] {
+            assert!(serde_json::from_value::<MapOp>(json)
+                .unwrap()
+                .sanitize()
+                .is_none());
+        }
+        let legacy = serde_json::from_value::<MapOp>(
+            serde_json::json!({"k":"floor","x":1,"y":2,"f":"wall"}),
+        )
+        .unwrap();
         assert!(legacy.sanitize().is_some());
     }
 }

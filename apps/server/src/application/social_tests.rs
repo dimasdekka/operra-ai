@@ -30,6 +30,127 @@ fn chats(rx: &mut mpsc::UnboundedReceiver<OutgoingMessage>) -> Vec<ChatMsg> {
 }
 
 #[tokio::test]
+async fn ai_employee_responds_privately_with_isolated_context_and_survives_restart() {
+    use super::ai::{Employee, Provider, ProviderKind, Workforce};
+    use axum::{
+        extract::State,
+        routing::{get, post},
+        Json, Router,
+    };
+    use serde_json::{json, Value};
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::<Value>::new()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let mock = Router::new()
+        .route(
+            "/v1/models",
+            get(|| async { Json(json!({"data":[{"id":"test-model"}]})) }),
+        )
+        .route(
+            "/v1/chat/completions",
+            post(
+                |State(requests): State<Arc<tokio::sync::Mutex<Vec<Value>>>>,
+                 Json(body): Json<Value>| async move {
+                    requests.lock().await.push(body);
+                    Json(json!({"choices":[{"message":{"content":"Model-generated test answer"}}]}))
+                },
+            ),
+        )
+        .with_state(requests.clone());
+    let server = tokio::spawn(async move { axum::serve(listener, mock).await.unwrap() });
+    let path = std::env::temp_dir().join(format!(
+        "oppera-ai-integration-{}.json",
+        uuid::Uuid::new_v4()
+    ));
+    let ai = Workforce::open(path.clone()).await.unwrap();
+    let provider = ai
+        .put_provider(Provider {
+            id: String::new(),
+            name: "Local mock".into(),
+            kind: ProviderKind::Openai,
+            base_url: format!("http://{address}/v1"),
+            api_key_env: String::new(),
+        })
+        .await
+        .unwrap();
+    assert_eq!(ai.models(&provider.id).await.unwrap(), vec!["test-model"]);
+    let employee = ai
+        .put_employee(Employee {
+            id: String::new(),
+            name: "Nara".into(),
+            role: "Researcher".into(),
+            instructions: "Use the provided context".into(),
+            provider_id: provider.id.clone(),
+            model: "test-model".into(),
+            look: look(),
+            x: 24,
+            y: 38,
+            enabled: true,
+            revision: String::new(),
+        })
+        .await
+        .unwrap();
+    let hub = Arc::new(OfficeHub::new(Arc::new(MemoryMap)).with_workforce(ai.clone()));
+    hub.sync_ai().await;
+    let (a, mut ar) = mpsc::unbounded_channel();
+    let (b, mut br) = mpsc::unbounded_channel();
+    for (id, tx) in [("ana", a), ("budi", b)] {
+        hub.register_peer(id.into(), tx).await;
+        hub.handle_join(id, id.into(), String::new(), look(), 24., 39.)
+            .await;
+    }
+    drain(&mut ar);
+    drain(&mut br);
+    hub.handle_chat(
+        "ana",
+        Some("Private Ana context".into()),
+        Some(ChatScope::Dm),
+        None,
+        None,
+        Some(employee.id.clone()),
+        None,
+    )
+    .await;
+    hub.clone()
+        .respond_ai("ana".into(), employee.id.clone())
+        .await;
+    assert!(chats(&mut ar)
+        .iter()
+        .any(|m| m.from == employee.id && m.text == "Model-generated test answer"));
+    assert!(chats(&mut br).is_empty());
+    hub.handle_chat(
+        "budi",
+        Some("Private Budi context".into()),
+        Some(ChatScope::Dm),
+        None,
+        None,
+        Some(employee.id.clone()),
+        None,
+    )
+    .await;
+    hub.clone()
+        .respond_ai("budi".into(), employee.id.clone())
+        .await;
+    let captured = requests.lock().await;
+    assert_eq!(captured.len(), 2);
+    assert!(captured[0].to_string().contains("Private Ana context"));
+    assert!(!captured[1].to_string().contains("Private Ana context"));
+    assert!(captured[1].to_string().contains("Private Budi context"));
+    drop(captured);
+    assert!(Workforce::open(path.clone())
+        .await
+        .unwrap()
+        .assignment(&employee.id)
+        .await
+        .is_some());
+    ai.delete_employee(&employee.id).await.unwrap();
+    hub.sync_ai().await;
+    assert!(br.try_recv().is_ok());
+    server.abort();
+    let _ = tokio::fs::remove_file(path).await;
+}
+
+#[tokio::test]
 async fn routes_channel_dm_nearby_wave_and_replays_only_owned_messages() {
     let hub = OfficeHub::new(Arc::new(MemoryMap));
     let (a, mut ar) = mpsc::unbounded_channel();

@@ -22,3 +22,5 @@ data/chat-state.json
 data/chat-state.json.tmp
 data/documentation-state.json
 data/documentation-state.json.tmp
+data/ai-state.json
+data/ai-state.*.tmp

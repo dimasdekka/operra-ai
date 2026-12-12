@@ -41,6 +41,7 @@ const actor=(id,name)=>({id,name,x:20,y:20,look:{},dir:'down',status:'available'
 session.joinOffice('Ana',{}, {x:20,y:20});const live=TestSocket.instances.at(-1);live.open()
 const welcome={t:'welcome',id:'ana',players:[actor('ana','Ana'),actor('budi','Budi')],history:[],channels:[{name:'general',topic:''}],meetings:[],mapOps:[]}
 live.frame(welcome);assert(store.connected);store.drafts.budi='Hello Budi'
+store.upsert(actor('ai:test','Nara'));assert(!session.computeNearby().has('ai:test'),'AI staff never become WebRTC/proximity peers');assert(session.sendChat('Plan this task','ai:test'));assert.equal(live.sent.at(-1).to,'ai:test');store.players.delete('ai:test');
 assert(session.sendChat('Hello Budi','budi'));assert.equal(live.sent.at(-1).to,'budi');assert.equal(live.sent.at(-1).scope,'dm');assert(!store.drafts.budi)
 const dm={id:'dm-1',from:'budi',fromName:'Budi',to:'ana',text:'Hello Ana',scope:'dm',ts:1}
 live.frame({t:'chat',msg:dm});live.frame({t:'chat',msg:dm});assert.equal(session.messagesFor('budi').length,1);assert.equal(store.unread.budi,1)

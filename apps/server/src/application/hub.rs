@@ -80,6 +80,8 @@ pub struct OfficeHub<R: MapRepository> {
     data: RwLock<HubData>,
     map_repo: Arc<R>,
     chat_repo: Option<Arc<dyn ChatRepository>>,
+    pub workforce: Option<Arc<super::ai::Workforce>>,
+    ai_sync: tokio::sync::Mutex<()>,
 }
 
 impl<R: MapRepository> OfficeHub<R> {
@@ -111,7 +113,193 @@ impl<R: MapRepository> OfficeHub<R> {
             }),
             map_repo,
             chat_repo: None,
+            workforce: None,
+            ai_sync: tokio::sync::Mutex::new(()),
         }
+    }
+
+    pub fn with_workforce(mut self, workforce: Arc<super::ai::Workforce>) -> Self {
+        self.workforce = Some(workforce);
+        self
+    }
+
+    pub async fn sync_ai(&self) {
+        let _sync = self.ai_sync.lock().await;
+        let Some(workforce) = &self.workforce else {
+            return;
+        };
+        let archive = workforce.snapshot().await;
+        let enabled: Vec<_> = archive
+            .employees
+            .into_iter()
+            .filter(|e| e.enabled)
+            .collect();
+        let ids: HashSet<_> = enabled.iter().map(|e| e.id.clone()).collect();
+        let mut data = self.data.write().await;
+        let stale: Vec<_> = data
+            .players
+            .keys()
+            .filter(|id| id.starts_with("ai:") && !ids.contains(*id))
+            .cloned()
+            .collect();
+        for id in stale {
+            data.players.remove(&id);
+            Self::broadcast_internal(&data, OutgoingMessage::Left { id }, None);
+        }
+        for e in enabled {
+            let role = format!("{} · AI", e.role);
+            if let Some(existing) = data.players.get_mut(&e.id) {
+                existing.name = e.name.clone();
+                existing.role = role.clone();
+                existing.look = e.look.clone();
+                existing.x = e.x;
+                existing.y = e.y;
+                Self::broadcast_internal(
+                    &data,
+                    OutgoingMessage::Updated {
+                        id: e.id.clone(),
+                        patch: PlayerPatch {
+                            name: Some(e.name),
+                            role: Some(role),
+                            look: Some(e.look),
+                            ..Default::default()
+                        },
+                    },
+                    None,
+                );
+                Self::broadcast_internal(
+                    &data,
+                    OutgoingMessage::Moved {
+                        id: e.id,
+                        x: e.x,
+                        y: e.y,
+                        dir: Dir::Up,
+                    },
+                    None,
+                );
+            } else {
+                let mut player =
+                    PlayerState::new(e.id.clone(), e.name, e.look, e.x as f64, e.y as f64);
+                player.role = role;
+                player.dir = Dir::Up;
+                player.status_text = "AI employee · ready for a direct message".into();
+                data.players.insert(e.id, player.clone());
+                Self::broadcast_internal(&data, OutgoingMessage::Joined { player }, None);
+            }
+        }
+    }
+
+    pub(crate) async fn ai_reply(&self, id: &str, user: &str, text: String, error: bool) {
+        let mut data = self.data.write().await;
+        let Some(name) = data.players.get(id).map(|p| p.name.clone()) else {
+            return;
+        };
+        let msg = ChatMsg {
+            id: Uuid::new_v4().to_string(),
+            from: id.into(),
+            from_name: name,
+            text,
+            scope: ChatScope::Dm,
+            channel: None,
+            to: Some(user.into()),
+            image: None,
+            system: if error { Some(true) } else { None },
+            ts: current_time_ms(),
+        };
+        let pair = if id < user {
+            (id.into(), user.into())
+        } else {
+            (user.into(), id.into())
+        };
+        let history = data.direct_history.entry(pair).or_default();
+        history.push(msg.clone());
+        if history.len() > HISTORY_PER_CHANNEL {
+            history.remove(0);
+        }
+        Self::send_internal(&data, user, OutgoingMessage::Chat { msg });
+    }
+
+    pub async fn respond_ai(self: Arc<Self>, user: String, target: String) {
+        let Some(workforce) = &self.workforce else {
+            return;
+        };
+        let Some((employee, provider)) = workforce.assignment(&target).await else {
+            return;
+        };
+        let _lease = match workforce.begin(&target) {
+            Ok(lease) => lease,
+            Err(e) => {
+                self.ai_reply(&target, &user, e, true).await;
+                return;
+            }
+        };
+        let pair = if user < target {
+            (user.clone(), target.clone())
+        } else {
+            (target.clone(), user.clone())
+        };
+        let turns = {
+            let data = self.data.read().await;
+            let mut remaining = 32000usize;
+            let mut turns: Vec<_> = data
+                .direct_history
+                .get(&pair)
+                .into_iter()
+                .flatten()
+                .rev()
+                .filter(|m| m.system != Some(true) && !m.text.is_empty())
+                .take(20)
+                .filter_map(|m| {
+                    if m.text.len() > remaining {
+                        return None;
+                    }
+                    remaining -= m.text.len();
+                    Some(super::ai::Turn {
+                        role: if m.from == target {
+                            "assistant".into()
+                        } else {
+                            "user".into()
+                        },
+                        content: m.text.clone(),
+                    })
+                })
+                .collect();
+            turns.reverse();
+            turns
+        };
+        if turns.is_empty() {
+            return;
+        }
+        self.handle_update(
+            &target,
+            PlayerPatch {
+                status: Some(Status::Busy),
+                status_text: Some("AI · thinking".into()),
+                ..Default::default()
+            },
+        )
+        .await;
+        let result = workforce.complete(&provider, &employee, &turns).await;
+        if workforce
+            .assignment(&target)
+            .await
+            .is_some_and(|(e, _)| e.revision == employee.revision)
+        {
+            let (text, error) = match result {
+                Ok(text) => (text, false),
+                Err(error) => (error, true),
+            };
+            self.ai_reply(&target, &user, text, error).await;
+        }
+        self.handle_update(
+            &target,
+            PlayerPatch {
+                status: Some(Status::Available),
+                status_text: Some("AI employee · ready for a direct message".into()),
+                ..Default::default()
+            },
+        )
+        .await;
     }
 
     pub async fn with_chat_repository(mut self, repo: Arc<dyn ChatRepository>) -> Self {

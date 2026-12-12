@@ -85,10 +85,28 @@ async fn handle_socket<R: MapRepository>(
                             image,
                         } => {
                             if joined {
+                                let ai_target =
+                                    if matches!(scope, Some(crate::domain::ChatScope::Dm)) {
+                                        to.clone().filter(|id| id.starts_with("ai:"))
+                                    } else {
+                                        None
+                                    };
+                                let ai_image = image.is_some();
                                 hub.handle_chat(
                                     &player_id, text, scope, channel, recipients, to, image,
                                 )
                                 .await;
+                                if let Some(target) = ai_target {
+                                    let hub = hub.clone();
+                                    let user = player_id.clone();
+                                    tokio::spawn(async move {
+                                        if ai_image {
+                                            hub.ai_reply(&target,&user,"AI employees currently accept text only. Please describe the image in a message.".into(),true).await;
+                                        } else {
+                                            hub.respond_ai(user, target).await;
+                                        }
+                                    });
+                                }
                             }
                         }
                         ClientWireMessage::ChannelCreate { name, topic } => {

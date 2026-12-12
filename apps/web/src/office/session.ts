@@ -267,6 +267,7 @@ export function computeNearby(): Set<string> {
 
 /** Whether two players are connected by proximity, private areas, busy status and locks. */
 function canTalk(a: Avatar, b: Avatar, aArea = areaAt(a.x, a.y)): boolean {
+  if(a.id.startsWith('ai:')||b.id.startsWith('ai:'))return false
   if (a.status === "busy" || b.status === "busy") return false
   if (a.lockedWith.length && !a.lockedWith.includes(b.id)) return false
   if (b.lockedWith.length && !b.lockedWith.includes(a.id)) return false

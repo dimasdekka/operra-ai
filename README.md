@@ -92,3 +92,24 @@ Channel history is saved in `data/chat-state.json` (up to 300 messages per
 channel within an 8 MB total budget). Direct/nearby history and guest identity
 are session-based: they are not a permanent account inbox. Invite links open
 this shared office; they do not send email or create private memberships.
+
+## AI employees
+
+The lightning icon in the office opens **Karyawan AI**. Create a provider first,
+then assign each employee a model, job instructions, formal avatar and workspace.
+Employees appear in the office roster and accept private text messages. They are
+marked AI and do not join microphone/camera calls.
+
+For development, create a root `.env` from `.env.example` if one does not already
+exist. Set a unique `OPERRA_AI_ADMIN_TOKEN` of at least 20 characters, plus the
+API key variables required by your providers. Restart the backend, open the AI
+manager, and enter the administrator token. API key values stay on the server;
+the provider form asks only for the variable name.
+
+9Router uses the OpenAI-compatible protocol. Its usual local base URL is
+`http://127.0.0.1:20128/v1`. Use **Muat model** to discover models, or enter an exact
+model ID yourself. Direct Anthropic and Gemini adapters are also available. Muse
+needs a supported compatible API; a consumer subscription is not automatically
+an API connection.
+
+See [AI workforce](docs/ai-workforce.md) for configuration, boundaries and tests.

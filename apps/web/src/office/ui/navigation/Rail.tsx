@@ -1,5 +1,5 @@
 ﻿"use client"
-import { Bell, CalendarDays, Map as MapIcon, MessageCircle, Search, Settings, SquarePen, UserPlus, Video } from "../common/icons"
+import { Bell, CalendarDays, Map as MapIcon, MessageCircle, Search, Settings, SquarePen, UserPlus, Video, Zap } from "../common/icons"
 import { flushDocumentation } from "../../../modules/documentation/navigation"
 import { Link } from "react-router-dom"
 import { openInvite } from "../../session"
@@ -61,6 +61,7 @@ export function Rail() {
         <RailButton view="chat" label="Chat" icon={<MessageCircle size={20} />} badge={office.preferences.unreadBadges ? office.unreadTotal : 0} />
         <RailButton view="calendar" label="Calendar" icon={<CalendarDays size={20} />} />
         <RailButton view="docs" label="OperraDocs" icon={<SquarePen size={20} />} />
+        <button className={`rail-btn ${office.aiOpen?'is-active':''}`} aria-label="Karyawan AI" title="Karyawan AI" onClick={()=>{office.aiOpen=true;office.emit()}}><Zap size={20}/></button>
         <RailButton view="notifications" label="Notifications" icon={<Bell size={20} />} badge={office.preferences.unreadBadges ? office.unreadNotices : 0} />
       </div>
       {(office.inMeeting || office.stageView === "grid") && (

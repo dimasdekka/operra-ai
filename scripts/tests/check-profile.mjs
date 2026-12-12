@@ -21,6 +21,7 @@ function load(url){
     './scene/Office3D':'export const Office3D="Office3D"',
     './ui/modals/InviteDialog':'export const InviteDialog="InviteDialog"',
     './ui/OfficeIsland':'export const OfficeIsland="OfficeIsland"',
+    './ui/ai/WorkforceManager':'export const WorkforceManager="WorkforceManager"',
     './ui/meeting/VideoBar':'export const ConversationGrid="ConversationGrid"',
     './ui':['BuildPanel','CalendarMain','ChatMain','CommandPalette','OfficeOverlay','JoinScreen','MapControls','MeetingRestore','MeetingView','Minimap','Rail','SettingsModal','Sidebar','Spotlight','StageHeader','ToastBar','Toolbar','VideoBar'].map(n=>`export const ${n}="${n}"`).join(';'),
    }

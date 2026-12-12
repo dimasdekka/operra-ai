@@ -18,6 +18,7 @@ import "./styles/appearance.css"
 import "./styles/scrollbars.css"
 import "./styles/glass-optics.css"
 import "./styles/office-island.css"
+import "./styles/ai-workforce.css"
 import { installRefraction } from './office/ui/glass/refraction'
 
 import Home from "./app/page"

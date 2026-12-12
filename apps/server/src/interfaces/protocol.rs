@@ -25,18 +25,27 @@ mod tests {
 
     #[test]
     fn avatar_model_roundtrips_and_legacy_profiles_remain_valid() {
-        use crate::domain::{AvatarLook, PlayerState, PlayerPatch};
+        use crate::domain::{AvatarLook, PlayerPatch, PlayerState};
         let legacy = serde_json::json!({"skin":"#dfb58e","hair":"#292b2b","hairStyle":0,"shirt":"#7e9c83","pants":"#39494a"});
         let mut look: AvatarLook = serde_json::from_value(legacy).unwrap();
         assert!(look.model.is_none());
         look.model = Some("studio-woman".into());
         look.outfit = Some("charcoal".into());
         let mut player = PlayerState::new("test".into(), "Resident".into(), look.clone(), 1.0, 2.0);
-        assert_eq!(serde_json::to_value(&player).unwrap()["look"]["model"], "studio-woman");
-        assert_eq!(serde_json::to_value(&player).unwrap()["look"]["outfit"], "charcoal");
+        assert_eq!(
+            serde_json::to_value(&player).unwrap()["look"]["model"],
+            "studio-woman"
+        );
+        assert_eq!(
+            serde_json::to_value(&player).unwrap()["look"]["outfit"],
+            "charcoal"
+        );
         look.model = Some("unsupported-model".into());
         look.outfit = Some("unsupported-outfit".into());
-        let patch = player.apply_patch(PlayerPatch { look: Some(look), ..Default::default() });
+        let patch = player.apply_patch(PlayerPatch {
+            look: Some(look),
+            ..Default::default()
+        });
         assert!(player.look.model.is_none());
         assert!(player.look.outfit.is_none());
         assert!(patch.look.unwrap().model.is_none());
@@ -104,7 +113,12 @@ pub enum ServerWireMessage {
     #[serde(rename = "left")]
     Left { id: String },
     #[serde(rename = "moved")]
-    Moved { id: String, x: i32, y: i32, dir: Dir },
+    Moved {
+        id: String,
+        x: i32,
+        y: i32,
+        dir: Dir,
+    },
     #[serde(rename = "updated")]
     Updated { id: String, patch: PlayerPatch },
     #[serde(rename = "chat")]

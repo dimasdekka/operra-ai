@@ -23,7 +23,7 @@ function groupMessages(msgs: ChatMsg[]) {
   const out: { head: ChatMsg; items: ChatMsg[]; joins?: string[] }[] = []
   for (const m of msgs) {
     const prev = out.at(-1)
-    if (m.system) {
+    if (m.system&&!m.from.startsWith('ai:')) {
       if (prev?.joins && m.ts - prev.head.ts < 30 * 60000) prev.joins.push(m.fromName)
       else out.push({ head: m, items: [], joins: [m.fromName] })
       continue
@@ -137,6 +137,7 @@ export function ChatMain() {
         <h2>
           {isChannel ? <Hash size={18} /> : conv === "nearby" ? <Radio size={18} /> : <LetterAvatar name={title} size={24} />}
           {title}
+          {conv.startsWith('ai:')&&<span className="ai-badge">AI employee</span>}
         </h2>
         <div className="chat-main-actions">
           <div className="presence-pill" title={`${online.length} online`}>
@@ -172,6 +173,7 @@ export function ChatMain() {
                     <div className="msg-main">
                       <div className="msg-head">
                         <strong>{g.head.from === office.meId ? g.head.fromName : g.head.fromName}</strong>
+                        {g.head.from.startsWith('ai:')&&<span className="ai-badge">AI</span>}
                         <time>{time(g.head.ts)}</time>
                       </div>
                       {g.joins ? (
@@ -193,6 +195,7 @@ export function ChatMain() {
                 </div>
               )
             })}
+            {conv.startsWith('ai:')&&office.players.get(conv)?.status==='busy'&&<div className="ai-thinking" role="status">{title} sedang menyiapkan jawaban…</div>}
           </div>
         </div>
         {members && (

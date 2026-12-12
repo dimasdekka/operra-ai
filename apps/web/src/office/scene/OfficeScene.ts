@@ -20,7 +20,7 @@ import { advancePath, cancelPath, editMap, redoEdit, tryStep, undoEdit, updatePr
 import { deleteSelectionOps, eraseOps, floorOps, moveError, moveOps, placeError, placeOps, roomOps, rotateObj, selectionAt, wallLineOps, wallPlacementTarget, type ObjectSelection } from '../editor/operations';
 import { VoiceActivity } from '../voiceActivity';
 import type { Dir, MapOp } from '../../shared/protocol';
-const inputFocused = () => { const el = document.activeElement as HTMLElement | null; return store.inviteOpen || !!el && (el.matches('input,textarea,select') || el.isContentEditable); };
+const inputFocused = () => { const el = document.activeElement as HTMLElement | null; return store.inviteOpen || store.aiOpen || !!el && (el.matches('input,textarea,select') || el.isContentEditable); };
 type Actor = {
     character: Character;
     key: string;
@@ -682,7 +682,7 @@ export class OfficeScene {
             render.headHeight = pose.headHeight;
             const target = facing[pose.facing], current = render.character.root.rotation.y;
             render.character.root.rotation.y = pose.seated ? target : current + Math.atan2(Math.sin(target - current), Math.cos(target - current)) * Math.min(1, dt * 16);
-            const typing=this.devices.typingTarget(a,pose.seated&&!m.walking);
+            const typing=this.devices.typingTarget(a,pose.seated&&!m.walking&&(!a.id.startsWith('ai:')||a.status==='busy'));
             render.character.update(dt, m.walking, pose.seated,pose.support,typing);
             render.character.root.userData.typing=!!typing;
             if(pose.seated && !m.walking) seated.add(id);

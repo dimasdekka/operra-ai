@@ -10,7 +10,7 @@ import { islandStatus } from './islandStatus';
 export function OfficeIsland(){
     const office=useOffice(),me=office.me,ref=useRef<HTMLDivElement>(null),triggerRef=useRef<HTMLButtonElement>(null);
     const [expanded,setExpanded]=useState(false);
-    const visible=!!me&&!office.settingsOpen&&!office.inviteOpen&&!office.meetingViewOpen&&!office.build.open&&!['chat','calendar','docs'].includes(office.sidebar);
+    const visible=!!me&&!office.settingsOpen&&!office.inviteOpen&&!office.aiOpen&&!office.meetingViewOpen&&!office.build.open&&!['chat','calendar','docs'].includes(office.sidebar);
     const close=()=>{ref.current?.querySelector<HTMLElement>('.live-island-overlay')?.click();requestAnimationFrame(()=>triggerRef.current?.focus({preventScroll:true}))};
     useEffect(()=>{if(!visible)setExpanded(false)},[visible]);
     useEffect(()=>{

@@ -22,7 +22,8 @@ mod tests {
     fn test_sanitize_area_def() {
         let area = AreaDef {
             geometry: None,
-            kind: None, walled: None,
+            kind: None,
+            walled: None,
             name: " Conference Room ".to_string(),
             x: 10,
             y: 20,
@@ -41,7 +42,8 @@ mod tests {
     fn test_invalid_area_def() {
         let invalid = AreaDef {
             geometry: None,
-            kind: None, walled: None,
+            kind: None,
+            walled: None,
             name: "   ".to_string(),
             x: -5,
             y: 20,
@@ -58,12 +60,12 @@ mod tests {
     fn open_land_metadata_roundtrips() {
         let input = serde_json::json!({"name":"Garden","x":1,"y":2,"w":6,"h":5,"private":false,"kind":"garden","walled":false});
         let area: AreaDef = serde_json::from_value(input).unwrap();
-        let clean=area.sanitize().unwrap();
-        assert_eq!(clean.kind.as_deref(),Some("garden"));
-        assert_eq!(clean.walled,Some(false));
-        let json=serde_json::to_value(clean).unwrap();
-        assert_eq!(json["walled"],false);
-        assert_eq!(json["kind"],"garden");
+        let clean = area.sanitize().unwrap();
+        assert_eq!(clean.kind.as_deref(), Some("garden"));
+        assert_eq!(clean.walled, Some(false));
+        let json = serde_json::to_value(clean).unwrap();
+        assert_eq!(json["walled"], false);
+        assert_eq!(json["kind"], "garden");
     }
 
     #[test]

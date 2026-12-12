@@ -4,13 +4,13 @@ use std::sync::Arc;
 use tracing::{info, Level};
 use tracing_subscriber::FmtSubscriber;
 
-mod domain;
 mod application;
+mod domain;
 mod infrastructure;
 mod interfaces;
 
 use application::OfficeHub;
-use infrastructure::{FileMapRepository, FileChatRepository};
+use infrastructure::{FileChatRepository, FileMapRepository};
 use interfaces::create_router;
 
 fn resolve_data_path() -> PathBuf {
@@ -36,11 +36,23 @@ async fn main() {
     let data_path = resolve_data_path();
     info!("Initializing MapRepository at: {:?}", data_path);
 
-    let chat_path=data_path.with_file_name("chat-state.json");
-    let documentation = interfaces::documentation::Documentation::open(data_path.with_file_name("documentation-state.json"))
-        .await.expect("Could not open documentation storage");
+    let chat_path = data_path.with_file_name("chat-state.json");
+    let workforce = application::ai::Workforce::open(data_path.with_file_name("ai-state.json"))
+        .await
+        .expect("Could not open AI workforce storage");
+    let documentation = interfaces::documentation::Documentation::open(
+        data_path.with_file_name("documentation-state.json"),
+    )
+    .await
+    .expect("Could not open documentation storage");
     let map_repo = Arc::new(FileMapRepository::new(data_path));
-    let hub = Arc::new(OfficeHub::new(map_repo).with_chat_repository(Arc::new(FileChatRepository{path:chat_path})).await);
+    let hub = Arc::new(
+        OfficeHub::new(map_repo)
+            .with_workforce(workforce)
+            .with_chat_repository(Arc::new(FileChatRepository { path: chat_path }))
+            .await,
+    );
+    hub.sync_ai().await;
     let app = create_router(hub).merge(interfaces::documentation::router(documentation));
 
     let port: u16 = std::env::var("PORT")

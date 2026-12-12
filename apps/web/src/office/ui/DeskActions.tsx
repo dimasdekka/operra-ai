@@ -22,11 +22,12 @@ export function DeskActions(){
     const nearby=available.filter(d=>Math.hypot(me.x-d.chairTile[0],me.y-d.chairTile[1])<=2)
         .sort((a,b)=>Math.hypot(me.x-a.chairTile[0],me.y-a.chairTile[1])-Math.hypot(me.x-b.chairTile[0],me.y-b.chairTile[1]))[0];
     const desk=hovered??nearby;if(!desk)return null;
+    const aiOccupant=[...office.players.values()].find(p=>p.id.startsWith('ai:')&&p.x===desk.chairTile[0]&&p.y===desk.chairTile[1]);
     const claim=getDeskClaim(desk.id),own=!!claim&&(claim.userId===me.id||claim.userName.toLowerCase()===me.name.toLowerCase());
     if(claim&&!own&&!hovered)return null;
     return <div ref={bind} data-desk-id={desk.id} className="desk-action-anchor"><section className="desk-context-actions" aria-label="Desk actions">
-        <div><strong>{claim?`${claim.userName}'s desk`:desk.displayName}</strong><span>{claim?own?'Your workspace':'In use':'Available workspace'}</span></div>
-        {!claim&&<button className="btn btn-primary" onClick={()=>{
+        <div><strong>{aiOccupant?`${aiOccupant.name} · AI`:claim?`${claim.userName}'s desk`:desk.displayName}</strong><span>{aiOccupant?'AI workspace':claim?own?'Your workspace':'In use':'Available workspace'}</span></div>
+        {!claim&&!aiOccupant&&<button className="btn btn-primary" onClick={()=>{
             if(!claimDesk(desk.id,me)){office.toast('This desk is already claimed.');return}
             office.toast('Desk selected. Choose Start work to take a seat.');
         }}>{deskClaimLabel(me)}</button>}

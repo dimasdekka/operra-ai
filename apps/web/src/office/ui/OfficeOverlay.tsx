@@ -134,6 +134,7 @@ function HeadOverlayItem({ player, isMe, }: {
             }}>
             {player.name}
           </span>
+          {player.id.startsWith('ai:')&&<span className="ai-badge">AI</span>}
 
           {/* Downward Caret pointing to head center */}
           <div className="player-name-pointer" style={{

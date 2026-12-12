@@ -2,6 +2,7 @@
 import type { AvatarLook } from "../shared/protocol"
 import { Office3D } from "./scene/Office3D"
 import { OfficeIsland } from './ui/OfficeIsland'
+import { WorkforceManager } from './ui/ai/WorkforceManager'
 import { ConversationGrid } from './ui/meeting/VideoBar'
 import { useEffect, useState } from "react"
 import { SPAWN } from "./world/map"
@@ -100,6 +101,7 @@ export default function Office() {
       <CommandPalette />
       <SettingsModal />
       <InviteDialog />
+      <WorkforceManager />
     </div>
   )
 }

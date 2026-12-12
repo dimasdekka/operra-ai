@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod hub;
 pub mod repository;
 
